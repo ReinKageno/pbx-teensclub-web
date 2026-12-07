@@ -15,12 +15,12 @@ from app.schemas.goal import GoalCreate, GoalProgressResponse, GoalResponse
 logger = logging.getLogger(__name__)
 
 router = APIRouter(
-    prefix="/goals",
+    prefix="/goal",
     tags=["Donation"]
 )
 
 
-@router.post("", response_model=GoalResponse)
+@router.post("/new", response_model=GoalResponse)
 def create_goal(goal: GoalCreate, db: Session = Depends(get_db), _: User = Depends(get_current_admin)):
     db_goal = Goal(
         name=goal.name,
