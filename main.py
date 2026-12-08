@@ -1,14 +1,18 @@
+import os
 import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
+import urllib
+import uvicorn
 
 from app import templates
 from app.function.donation_services import schedule_update_goal
 from app.function.frontend import rupiah
 from app.services.handlers import register_exception_handlers
 from app.routers import admin, application, goal, pages, transactions, users
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -53,3 +57,14 @@ app.mount(
 # @app.get("/")
 # async def root():
 #     return {"message": "Hello Bigger Applications!"}
+
+
+if __name__ == "__main__":
+    port = int(os.environ.get("SERVER_PORT", 8000))
+    try:
+        public_ip = urllib.request.urlopen("https://ipify.org").read().decode("utf8")
+        print(f"Connect to your API at: http://{public_ip}:{port}")
+    except Exception:
+        print("Could not fetch public IP.")
+        
+    uvicorn.run("main:app", host="0.0.0.0", port=port, reload=True)

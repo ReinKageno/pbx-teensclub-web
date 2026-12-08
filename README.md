@@ -139,13 +139,36 @@ alembic upgrade head
 
 ## Run the application
 
-Start the development server from the project directory with the virtual environment active:
+Run the command from the repository root with the virtual environment active. `main.py` starts Uvicorn with auto-reload enabled and listens on port `8000` by default.
 
-```bash
-uvicorn app.main:app --reload
+Windows (PowerShell):
+
+```powershell
+python main.py
 ```
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000) in your browser. The interactive API documentation is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+Ubuntu:
+
+```bash
+python3 main.py
+```
+
+To use a different port, set `SERVER_PORT` before starting the app.
+
+Windows (PowerShell):
+
+```powershell
+$env:SERVER_PORT = "8080"
+python main.py
+```
+
+Ubuntu:
+
+```bash
+SERVER_PORT=8080 python3 main.py
+```
+
+When the app starts, it attempts to look up and print the machine's public IP address using [ipify](https://www.ipify.org/). If that lookup fails, the app still starts. By default, open [http://127.0.0.1:8000](http://127.0.0.1:8000) locally, or substitute your chosen port. The interactive API documentation is at `/docs` (for example, [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)). The server listens on all network interfaces, so other devices may be able to connect if your network and firewall allow it.
 
 ## Using the app
 
