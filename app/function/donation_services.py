@@ -7,9 +7,48 @@ from sqlalchemy import func, select, case, or_
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal, get_db
-from app.models.enums import GoalStatus, TransactionStatus, TransactionIO
-from app.models import Transaction, Goal
+from app.models.enums import GoalStatus, DonationStatus, DonationIO
+from app.models import Donation, Goal
+from app.services.exceptions import ResourceNotFoundError
 
+
+def query_donations(limit: int = 10, db: Session = Depends(get_db)):
+    donations:list[Donation] = (
+        db.query(Donation)
+        .order_by(Donation.created_at.desc())
+        .limit(limit)
+        .all()
+    )
+
+    return donations
+
+def query_recent_incomes(limit: int = 10, db: Session = Depends(get_db)):
+    recent_incomes:list[Donation] = (
+        db.query(Donation)
+        .filter(Donation.io == DonationIO.INCOME)
+        .order_by(Donation.created_at.desc())
+        .limit(limit)
+        .all()
+    )
+
+    if not recent_incomes:
+        raise ResourceNotFoundError("Donation not found.")
+
+    return recent_incomes
+    
+def query_recent_expenses(limit: int = 10, db: Session = Depends(get_db)):
+    recent_expenses:list[Donation] = (
+        db.query(Donation)
+        .filter(Donation.io == DonationIO.EXPENSE)
+        .order_by(Donation.created_at.desc())
+        .limit(limit)
+        .all()
+    )
+
+    if not recent_expenses:
+        raise ResourceNotFoundError("Donation not found.")
+    
+    return recent_expenses
 
 def sum_total_donation(
     db: Session,
@@ -17,16 +56,16 @@ def sum_total_donation(
     stmt = select(
         func.coalesce(
             func.sum(case(
-                (Transaction.io == TransactionIO.INCOME, Transaction.amount),
+                (Donation.io == DonationIO.INCOME, Donation.amount),
                 else_=0,
             )),
         0,).label("income"),
         func.coalesce(
             func.sum(case(
-                (Transaction.io == TransactionIO.EXPENSE, Transaction.amount),
+                (Donation.io == DonationIO.EXPENSE, Donation.amount),
                 else_=0,
             )),0,).label("expense"),
-    ).where(Transaction.status == TransactionStatus.CONFIRMED,)
+    ).where(Donation.status == DonationStatus.CONFIRMED,)
 
     result = db.execute(stmt).one()
 
@@ -44,27 +83,27 @@ def sum_recent_donation(
 
     if confirmed_only:
         income = db.scalar(
-            select(func.coalesce(func.sum(Transaction.amount), 0))
-            .where(Transaction.status == TransactionStatus.CONFIRMED, Transaction.io == TransactionIO.INCOME)
+            select(func.coalesce(func.sum(Donation.amount), 0))
+            .where(Donation.status == DonationStatus.CONFIRMED, Donation.io == DonationIO.INCOME)
             .limit(limit=limit)
         )
     
         expense = db.scalar(
-            select(func.coalesce(func.sum(Transaction.amount), 0))
-            .where(Transaction.status == TransactionStatus.CONFIRMED, Transaction.io == TransactionIO.EXPENSE)
+            select(func.coalesce(func.sum(Donation.amount), 0))
+            .where(Donation.status == DonationStatus.CONFIRMED, Donation.io == DonationIO.EXPENSE)
             .limit(limit=limit)
         )
 
     else:
         income = db.scalar(
-            select(func.coalesce(func.sum(Transaction.amount), 0))
-            .where(Transaction.io == TransactionIO.INCOME)
+            select(func.coalesce(func.sum(Donation.amount), 0))
+            .where(Donation.io == DonationIO.INCOME)
             .limit(limit=limit)
         )
 
         expense = db.scalar(
-            select(func.coalesce(func.sum(Transaction.amount), 0))
-            .where(Transaction.io == TransactionIO.EXPENSE)
+            select(func.coalesce(func.sum(Donation.amount), 0))
+            .where(Donation.io == DonationIO.EXPENSE)
             .limit(limit=limit)
         )
 
@@ -225,11 +264,11 @@ def goal_calculator(
             chain_income = 0
         elif cache_key not in income_cache:
             income_cache[cache_key] = db.scalar(
-                select(func.coalesce(func.sum(Transaction.amount), 0)).where(
-                    Transaction.io == TransactionIO.INCOME,
-                    Transaction.status == TransactionStatus.CONFIRMED,
-                    func.date(Transaction.created_at) >= range_start,
-                    func.date(Transaction.created_at) <= range_end,
+                select(func.coalesce(func.sum(Donation.amount), 0)).where(
+                    Donation.io == DonationIO.INCOME,
+                    Donation.status == DonationStatus.CONFIRMED,
+                    func.date(Donation.created_at) >= range_start,
+                    func.date(Donation.created_at) <= range_end,
                 )
             ) or 0
             chain_income = income_cache[cache_key]

@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Transaction Logs</title>
+  <title>Donation Logs</title>
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
 <main>
-  <h1>Transaction Logs</h1>
+  <h1>Donation Logs</h1>
   <p class="subtitle">
     Teens Club financial activity.
   </p>
@@ -22,25 +22,25 @@
         </tr>
       </thead>
       <tbody>
-        {% for transaction in transactions %}
+        {% for donation in donations %}
         <tr>
           <td>
-            {{ transaction.issuer }}
+            {{ donation.issuer }}
           </td>
   
-          <td class="amount {{ transaction.io.value }}">
-              {{ transaction.amount | rupiah }}
+          <td class="amount {{ donation.io.value }}">
+              {{ donation.amount | rupiah }}
           </td>
 
           <td>
-            {{ transaction.description or "No detail provided." }}
+            {{ donation.description or "No detail provided." }}
           </td>
           </td>
         </tr>
         {% else %}
         <tr>
           <td colspan="5" class="empty-state">
-            No transactions found.
+            No donations found.
           </td>
         </tr>
         {% endfor %}

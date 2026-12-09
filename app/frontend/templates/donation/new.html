@@ -60,16 +60,16 @@
           <fieldset class="admin-settings form-field">
             <legend class="group-label">Advanced settings</legend>
             <div class="admin-settings-grid">
-              <label class="field-label" for="transaction-type">Transaction type
-                <select class="form-control" id="transaction-type" name="io">
-                  {% for item in transaction_types %}
+              <label class="field-label" for="donation-type">Donation type
+                <select class="form-control" id="donation-type" name="io">
+                  {% for item in donation_types %}
                   <option value="{{ item.value }}" {% if item.value == 'income' %}selected{% endif %}>{{ item.value | title }}</option>
                   {% endfor %}
                 </select>
               </label>
-              <label class="field-label" for="transaction-status">Transaction status
-                <select class="form-control" id="transaction-status" name="status">
-                  {% for item in transaction_statuses %}
+              <label class="field-label" for="donation-status">Donation status
+                <select class="form-control" id="donation-status" name="status">
+                  {% for item in donation_statuses %}
                   <option value="{{ item.value }}" {% if item.value == 'pending' %}selected{% endif %}>{{ item.value | title }}</option>
                   {% endfor %}
                 </select>

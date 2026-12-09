@@ -1,0 +1,29 @@
+{% for donation in donations %}
+{% set donation_type = donation.io.value if donation.io.value is defined else donation.io %}
+{% set donation_status = donation.status.value if donation.status.value is defined else donation.status %}
+<tr class="donation-row" tabindex="0" aria-haspopup="dialog"
+  aria-label="Open details for donation #TRX-{{ '%04d' | format(donation.inx) }}"
+  data-id="{{ donation.inx }}" data-type="{{ donation_type | title }}"
+  data-status="{{ donation_status | title }}" data-issuer="{{ donation.issuer or 'Anonymous' }}"
+  data-issuer-user="{{ 'true' if donation.inx in linked_issuer_donations else 'false' }}"
+  data-issuer-editable="{{ 'false' if donation.inx in linked_issuer_donations else 'true' }}"
+  data-amount="{{ donation.amount | rupiah }}" data-amount-raw="{{ donation.amount }}"
+  data-description="{{ donation.description or '' }}"
+  data-payment="{{ donation.payment_method or '—' }}"
+  data-created="{{ donation.created_at.strftime('%d %b %Y, %H:%M') if donation.created_at else '—' }}"
+  data-modified="{{ donation.last_modified_at.strftime('%d %b %Y, %H:%M') if donation.last_modified_at else '—' }}"
+  data-modified-by="{{ modified_by_usernames.get(donation.inx, 'System') }}"
+  data-modified-by-user="{{ 'true' if donation.inx in modified_by_registered_users else 'false' }}">
+  <td class="muted-cell">#TR-{{ "%04d" | format(donation.inx) }}</td>
+  <td>
+    <div class="donation-badges">
+      <span class="tags-badge {{ donation_type | lower }}">{{ donation_type | title }}</span>
+      {% if donation.inx in linked_issuer_donations %}<span class="tags-badge user-badge" aria-label="Issuer is a registered user">User</span>{% endif %}
+      <span class="tags-badge status-badge {{ donation_status | lower }}">{{ donation_status | title }}</span>
+    </div>
+  </td>
+  <td>{{ donation.issuer or "Anonymous" }}</td>
+  <td class="amount">{{ donation.amount | rupiah }}</td>
+  <td class="date-cell">{{ donation.created_at.strftime("%d %b %Y, %H:%M") if donation.created_at else "—" }}</td>
+</tr>
+{% endfor %}

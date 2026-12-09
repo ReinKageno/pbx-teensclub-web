@@ -22,7 +22,7 @@ input::placeholder {
     color: var(--text);
 }
 
-.transaction-filters label {
+.donation-filters label {
     display: grid;
     gap: 6px;
     color: var(--muted);
@@ -30,27 +30,27 @@ input::placeholder {
     font-weight: 650;
 }
 
-.transaction-filters .filter-search {
+.donation-filters .filter-search {
     width: 100%;
 }
 
-.transaction-query-form {
+.donation-query-form {
     display: grid;
     grid-template-columns: auto auto minmax(0, 1fr);
     align-items: end;
     gap: 10px 12px;
 }
 
-.transaction-query-form .filter-search {
+.donation-query-form .filter-search {
     grid-column: 1 / -1;
 }
 
-.transaction-query-form .filter-button {
+.donation-query-form .filter-button {
     width: auto;
     min-width: 100px;
 }
 
-.transaction-query-form .clear-filters {
+.donation-query-form .clear-filters {
     min-height: 40px;
 }
 
@@ -74,8 +74,8 @@ input::placeholder {
     color: #ff9a8b;
 }
 
-.transaction-filters input,
-.transaction-filters select {
+.donation-filters input,
+.donation-filters select {
     min-width: 150px;
     height: 30px;
     padding: 0 11px;
@@ -86,15 +86,15 @@ input::placeholder {
     border-radius: 7px;
 }
 
-input.transaction-filters::placeholder {
+input.donation-filters::placeholder {
     color: rgba(129, 121, 99, 0.35);
 }
 
-.transaction-filters .filter-search input {
+.donation-filters .filter-search input {
     width: 100%;
 }
 
-.transaction-filters select {
+.donation-filters select {
     cursor: pointer;
 }
 
@@ -113,7 +113,7 @@ input.transaction-filters::placeholder {
     cursor: pointer;
 }
 
-.transaction-filters:not(.transaction-query-form) .filter-button {
+.donation-filters:not(.donation-query-form) .filter-button {
     width: 100%;
 }
 
@@ -122,50 +122,50 @@ input.transaction-filters::placeholder {
     background: transparent;
 }
 
-.all-transactions-table {
+.all-donations-table {
     min-width: 820px;
 }
 
-.all-transactions-table th:nth-child(1) {
+.all-donations-table th:nth-child(1) {
     width: 16%;
 }
 
-.all-transactions-table th:nth-child(2) {
+.all-donations-table th:nth-child(2) {
     width: 22%;
 }
 
-.all-transactions-table th:nth-child(3) {
+.all-donations-table th:nth-child(3) {
     width: 22%;
 }
 
-.all-transactions-table th:nth-child(4) {
+.all-donations-table th:nth-child(4) {
     width: 20%;
 }
 
-.all-transactions-table th:nth-child(5) {
+.all-donations-table th:nth-child(5) {
     width: 20%;
 }
 
-.all-transactions-table .transaction-row {
+.all-donations-table .donation-row {
     cursor: pointer;
 }
 
-.all-transactions-table .transaction-row:focus-visible {
+.all-donations-table .donation-row:focus-visible {
     outline: 2px solid var(--gold);
     outline-offset: -2px;
 }
 
-.transaction-badges {
+.donation-badges {
     display: flex;
     flex-wrap: wrap;
     gap: 5px;
 }
 
-.transactions-sentinel {
+.donations-sentinel {
     min-height: 1px;
 }
 
-.transactions-load-status {
+.donations-load-status {
     min-height: 1.5em;
     margin: 8px 0 0;
     margin-bottom: 1.5rem;
@@ -174,16 +174,16 @@ input.transaction-filters::placeholder {
     text-align: center;
 }
 
-.transactions-panel .transaction-row {
+.donations-panel .donation-row {
     cursor: pointer;
 }
 
-.transactions-panel .transaction-row:focus-visible {
+.donations-panel .donation-row:focus-visible {
     outline: 2px solid var(--gold);
     outline-offset: -2px;
 }
 
-.transaction-dialog {
+.donation-dialog {
     width: min(620px, calc(100vw - 32px));
     max-width: none;
     max-height: min(85vh, 760px);
@@ -195,7 +195,7 @@ input.transaction-filters::placeholder {
     box-shadow: 0 24px 90px rgb(0 0 0 / 55%);
 }
 
-.transaction-dialog::backdrop {
+.donation-dialog::backdrop {
     background: rgb(7 6 3 / 72%);
     backdrop-filter: blur(3px);
 }
@@ -270,17 +270,17 @@ input.transaction-filters::placeholder {
     width: auto;
 }
 
-.transaction-edit-form {
+.donation-edit-form {
     display: grid;
     gap: 13px;
     margin-top: 18px;
 }
 
-.transaction-edit-form[hidden] {
+.donation-edit-form[hidden] {
     display: none;
 }
 
-.transaction-edit-form label {
+.donation-edit-form label {
     display: grid;
     gap: 6px;
     color: var(--muted);
@@ -288,22 +288,22 @@ input.transaction-filters::placeholder {
     font-weight: 650;
 }
 
-.transaction-edit-form .form-control,
-.transaction-edit-form .form-select {
+.donation-edit-form .form-control,
+.donation-edit-form .form-select {
     color: var(--text);
     background-color: var(--surface-raised);
     border-color: var(--border);
 }
 
-.transaction-edit-form .form-control:focus,
-.transaction-edit-form .form-select:focus {
+.donation-edit-form .form-control:focus,
+.donation-edit-form .form-select:focus {
     color: var(--text);
     background-color: var(--surface-raised);
     border-color: var(--gold);
     box-shadow: 0 0 0 .2rem rgb(215 184 107 / 18%);
 }
 
-.transaction-edit-form .form-control:disabled {
+.donation-edit-form .form-control:disabled {
     cursor: not-allowed;
     opacity: .65;
 }
@@ -318,7 +318,7 @@ input.transaction-filters::placeholder {
 
 .issuer-account-note[hidden] { display: none; }
 
-.transaction-edit-form .filter-button {
+.donation-edit-form .filter-button {
     width: auto;
 }
 
@@ -330,34 +330,34 @@ input.transaction-filters::placeholder {
 }
 
 @media (max-width: 600px) {
-    .transaction-filters {
+    .donation-filters {
         align-items: stretch;
     }
 
-    .transaction-filters label,
-    .transaction-filters input,
-    .transaction-filters select {
+    .donation-filters label,
+    .donation-filters input,
+    .donation-filters select {
         width: 100%;
     }
 
-    .transaction-query-form {
+    .donation-query-form {
         grid-template-columns: minmax(0, 1fr) auto;
     }
 
-    .transaction-query-form .filter-search {
+    .donation-query-form .filter-search {
         grid-column: 1 / -1;
     }
 
-    .transaction-query-form .filter-button {
+    .donation-query-form .filter-button {
         width: auto;
         flex: initial;
     }
 
-    .transaction-query-form .clear-filters {
+    .donation-query-form .clear-filters {
         justify-self: start;
     }
 
-    .transaction-dialog {
+    .donation-dialog {
         padding: 20px;
     }
 
@@ -774,7 +774,7 @@ h1 {
     animation: blink-slow 2s ease-in-out infinite;
 }
 
-.transaction-badges {
+.donation-badges {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -791,7 +791,7 @@ h1 {
     border: 1px solid transparent;
 }
 
-/* Transaction status */
+/* Donation status */
 .status-badge.confirmed,
 .status-badge.pending,
 .status-badge.cancelled {
@@ -1065,7 +1065,7 @@ h1 {
     align-items: stretch;
 }
 
-.transactions-panel {
+.donations-panel {
     min-width: 0;
 }
 

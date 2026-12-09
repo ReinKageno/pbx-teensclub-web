@@ -10,25 +10,25 @@ from sqlalchemy.orm import Session
 from app import templates, logger
 from app.database.session import get_db
 from app.function.user_services import get_current_admin, get_optional_user
-from app.models import Transaction, User
-from app.models.enums import TransactionIO, TransactionStatus
-from app.schemas.transaction import AdminTransactionCreate, TransactionResponse, TransactionUpdate, UserTransactionCreate
+from app.models import Donation, User
+from app.models.enums import DonationIO, DonationStatus
+from app.schemas.donation import AdminDonationCreate, DonationResponse, DonationUpdate, UserDonationCreate
 
 
 router = APIRouter(
     prefix="/donation",
-    tags=["Transactions", "Donation"],
+    tags=["Transaction", "Donation"],
 )
 
 # Register a donation request
-@router.post("/new", response_model=TransactionResponse)
-async def create_transaction(request: Request, user: User | None = Depends(get_optional_user), db: Session = Depends(get_db)):
+@router.post("/new", response_model=DonationResponse)
+async def create_donation(request: Request, user: User | None = Depends(get_optional_user), db: Session = Depends(get_db)):
     is_admin = user is not None and user.is_admin
 
     model = (
-        AdminTransactionCreate
+        AdminDonationCreate
         if is_admin
-        else UserTransactionCreate
+        else UserDonationCreate
     )
 
     form_data = await request.form()
@@ -43,7 +43,7 @@ async def create_transaction(request: Request, user: User | None = Depends(get_o
         ) from exc
 
     if is_admin:
-        # Admins can optionally attribute the transaction to someone else.
+        # Admins can optionally attribute the donation to someone else.
         data.issuer = data.issuer or user.username
     elif user is not None:
         # Regular users cannot submit a different issuer through the form.
@@ -52,16 +52,16 @@ async def create_transaction(request: Request, user: User | None = Depends(get_o
         data.issuer = data.issuer or "Anonymous"
 
     if is_admin:
-        transaction_type = data.io
-        transaction_status = data.status
+        donation_type = data.io
+        donation_status = data.status
     else:
-        transaction_type = TransactionIO.INCOME
-        transaction_status = TransactionStatus.PENDING
+        donation_type = DonationIO.INCOME
+        donation_status = DonationStatus.PENDING
 
     now = datetime.now(timezone.utc)
 
-    db_transaction = Transaction(
-        io=transaction_type,
+    db_donation = Donation(
+        io=donation_type,
         amount=data.amount,
         description=data.description,
         issuer=data.issuer,
@@ -73,7 +73,7 @@ async def create_transaction(request: Request, user: User | None = Depends(get_o
             else None
         ),
         payment_method=data.payment_method,
-        status=transaction_status,
+        status=donation_status,
         last_modified_at=now,
         # The actor is derived from the authenticated session, never from form data.
         last_modified_by=user.display_name if user is not None else "Anonymous",
@@ -81,22 +81,22 @@ async def create_transaction(request: Request, user: User | None = Depends(get_o
     )
 
     try:
-        db.add(db_transaction)
+        db.add(db_donation)
         db.commit()
-        db.refresh(db_transaction)
+        db.refresh(db_donation)
     except SQLAlchemyError:
         db.rollback()
-        logger.exception("Failed to create transaction")
+        logger.exception("Failed to create donation")
         raise HTTPException(
             status_code=500,
-            detail="Unable to create transaction",
+            detail="Unable to create donation",
         ) from None
 
-    return db_transaction
+    return db_donation
 
 # Donation form
 @router.get("/new", response_class=HTMLResponse)
-def new_transaction_page(
+def new_donation_page(
     request: Request,
     user: User | None = Depends(get_optional_user)
 ):
@@ -110,99 +110,99 @@ def new_transaction_page(
                 user is not None
                 and user.is_admin == True
             ),
-            "transaction_types": list(TransactionIO),
-            "transaction_statuses": list(TransactionStatus),
+            "donation_types": list(DonationIO),
+            "donation_statuses": list(DonationStatus),
         },
     )
 
-@router.patch("/{transaction_id}", response_model=TransactionResponse)
-def edit_transaction(
-    transaction_id: int,
-    changes: TransactionUpdate,
+@router.patch("/{donation_id}", response_model=DonationResponse)
+def edit_donation(
+    donation_id: int,
+    changes: DonationUpdate,
     user: User = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
-    transaction = db.get(Transaction, transaction_id)
-    if transaction is None:
-        raise HTTPException(status_code=404, detail="Transaction not found")
+    donation = db.get(Donation, donation_id)
+    if donation is None:
+        raise HTTPException(status_code=404, detail="Donation not found")
 
     updates = changes.model_dump(exclude_unset=True, exclude_none=True)
     if not updates:
         raise HTTPException(status_code=422, detail="Provide at least one field to update")
 
     new_issuer = updates.get("issuer")
-    if new_issuer is not None and new_issuer != transaction.issuer and transaction.issuer_user_id:
+    if new_issuer is not None and new_issuer != donation.issuer and donation.issuer_user_id:
         raise HTTPException(
             status_code=409,
             detail="The issuer belongs to a user account and cannot be changed.",
         )
 
     for field, value in updates.items():
-        setattr(transaction, field, value)
+        setattr(donation, field, value)
 
-    transaction.last_modified_at = datetime.now(timezone.utc)
-    transaction.last_modified_by = user.display_name
-    transaction.last_modified_by_user_id = str(user.user_id)
+    donation.last_modified_at = datetime.now(timezone.utc)
+    donation.last_modified_by = user.display_name
+    donation.last_modified_by_user_id = str(user.user_id)
 
     try:
         db.commit()
-        db.refresh(transaction)
+        db.refresh(donation)
     except SQLAlchemyError:
         db.rollback()
-        logger.exception("Failed to update transaction %s", transaction_id)
-        raise HTTPException(status_code=500, detail="Unable to update transaction") from None
+        logger.exception("Failed to update donation %s", donation_id)
+        raise HTTPException(status_code=500, detail="Unable to update donation") from None
 
-    return transaction
+    return donation
 
 # Public recent donation
-@router.get("/recent", response_model=list[TransactionResponse]|TransactionResponse)
-def get_transactions(
+@router.get("/recent", response_model=list[DonationResponse]|DonationResponse)
+def get_donation(
     page: int = Query(default=1, ge=1, le=10),
     db: Session = Depends(get_db),
 ):
-    transactions = (
-        db.query(Transaction)
+    donations = (
+        db.query(Donation)
         .filter(
-            Transaction.io == TransactionIO.INCOME,
-            Transaction.status == TransactionStatus.CONFIRMED,
+            Donation.io == DonationIO.INCOME,
+            Donation.status == DonationStatus.CONFIRMED,
         )
-        .order_by(Transaction.created_at.desc(), Transaction.inx.desc())
+        .order_by(Donation.created_at.desc(), Donation.inx.desc())
         .limit(25)
         .offset((page - 1) * 25)
         .all()
     )
 
-    if not transactions:
+    if not donations:
         raise HTTPException(
             status_code=404,
-            detail="No transactions found"
+            detail="No donations found"
         )
 
-    return transactions
+    return donations
 
 
 @router.get("/recent/data") # Public recent donation
 def get_recent(inx: int, request: Request, db: Session = Depends(get_db)):
-    transactions = (
-        db.query(Transaction)
+    donations = (
+        db.query(Donation)
         .filter(
-            Transaction.inx == inx,
-            Transaction.io == TransactionIO.INCOME,
-            Transaction.status == TransactionStatus.CONFIRMED,
+            Donation.inx == inx,
+            Donation.io == DonationIO.INCOME,
+            Donation.status == DonationStatus.CONFIRMED,
         )
         .first()
     )
 
-    if not transactions:
+    if not donations:
         raise HTTPException(
             status_code=404,
-            detail="Transaction not found",
+            detail="Donation not found",
         )
 
     return templates.TemplateResponse(
         request=request,
         name="donation/recent.html",
         context={
-            "transactions": transactions,
+            "donations": donations,
         },
     )

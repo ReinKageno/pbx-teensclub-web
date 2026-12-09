@@ -1,4 +1,4 @@
-/* Transaction logs — Cyber Blue */
+/* Donation logs — Cyber Blue */
 
 :root {
     color-scheme: dark;
@@ -157,15 +157,15 @@ tbody tr:last-child td {
     text-align: center;
 }
 
-.transaction-description {
+.donation-description {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 
-/* Transaction type and status badges */
-.transaction-badges {
+/* Donation type and status badges */
+.donation-badges {
   display: flex;
   align-items: center;
   flex-wrap: wrap;

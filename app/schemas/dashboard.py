@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 
-from .transaction import TransactionResponse
+from .donation import DonationResponse
 
 
 class AdminFundDashboardGoalResponse(BaseModel):
@@ -16,5 +16,5 @@ class AdminFundDashboardResponse(BaseModel):
     expense: int
     balance: int
     goal: list[AdminFundDashboardGoalResponse]
-    recent_transactions: list[TransactionResponse]
-    recent_expenses: list[TransactionResponse]
+    recent_donations: list[DonationResponse]
+    recent_expenses: list[DonationResponse]

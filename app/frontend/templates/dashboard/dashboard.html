@@ -84,7 +84,7 @@
         <span class="stat-label">Confirmed Donations</span>
       </div>
       <p class="stat-value">{{ summary.confirmed_donations | default("—", true) }}</p>
-      <p class="stat-foot neutral"><span>Confirmed transactions</span></p>
+      <p class="stat-foot neutral"><span>Confirmed donations</span></p>
     </div>
   </article>
 </section>
@@ -169,12 +169,12 @@
 
 <section class="lower-grid row g-3">
   <article class="col-12 col-xl-8">
-    <div class="panel transactions-panel h-100">
+    <div class="panel donations-panel h-100">
       <div class="panel-heading">
         <div><span class="panel-symbol">⇄</span>
-          <h2>Recent Transactions</h2>
+          <h2>Recent Donations</h2>
         </div>
-        <a class="text-link" href="/admin/dashboard/transactions">View all <span aria-hidden="true">→</span></a>
+        <a class="text-link" href="/admin/dashboard/donations">View all <span aria-hidden="true">→</span></a>
       </div>
       <div class="table-wrap">
         <table>
@@ -190,69 +190,69 @@
 
 
           <tbody>
-            {% if transactions_error %}
+            {% if donations_error %}
             <tr>
               <td colspan="6" class="empty-state error-state">
-                <strong>Unable to load transactions</strong>
+                <strong>Unable to load donations</strong>
                 <p>
-                  Something went wrong while retrieving transaction data.
+                  Something went wrong while retrieving donation data.
                   Please try again later.
                 </p>
               </td>
             </tr>
 
-            {% elif transactions %}
-            {% for transaction in transactions %}
-            {% set transaction_type = transaction.io.value if transaction.io.value is defined else
-            transaction.io %}
-            {% set transaction_status = transaction.status.value if transaction.status.value is defined else
-            transaction.status %}
-            <tr class="transaction-row" tabindex="0" aria-haspopup="dialog"
-              aria-label="Open details for transaction #TRX-{{ '%04d' | format(transaction.inx) }}"
-              data-id="{{ transaction.inx }}" data-type="{{ transaction_type | title }}"
-              data-status="{{ transaction_status | title }}" data-issuer="{{ transaction.issuer or 'Anonymous' }}"
-              data-issuer-user="{{ 'true' if transaction.inx in linked_issuer_transactions else 'false' }}"
-              data-issuer-editable="{{ 'false' if transaction.inx in linked_issuer_transactions else 'true' }}"
-              data-amount="{{ transaction.amount | rupiah }}" data-amount-raw="{{ transaction.amount }}"
-              data-description="{{ transaction.description or '' }}"
-              data-payment="{{ transaction.payment_method or '' }}"
-              data-created="{{ transaction.created_at.strftime('%d %b %Y, %H:%M') if transaction.created_at else '—' }}"
-              data-modified="{{ transaction.last_modified_at.strftime('%d %b %Y, %H:%M') if transaction.last_modified_at else '—' }}"
-              data-modified-by="{{ modified_by_usernames.get(transaction.inx, 'System') }}"
-              data-modified-by-user="{{ 'true' if transaction.inx in modified_by_registered_users else 'false' }}">
+            {% elif donations %}
+            {% for donation in donations %}
+            {% set donation_type = donation.io.value if donation.io.value is defined else
+            donation.io %}
+            {% set donation_status = donation.status.value if donation.status.value is defined else
+            donation.status %}
+            <tr class="donation-row" tabindex="0" aria-haspopup="dialog"
+              aria-label="Open details for donation #TRX-{{ '%04d' | format(donation.inx) }}"
+              data-id="{{ donation.inx }}" data-type="{{ donation_type | title }}"
+              data-status="{{ donation_status | title }}" data-issuer="{{ donation.issuer or 'Anonymous' }}"
+              data-issuer-user="{{ 'true' if donation.inx in linked_issuer_donation else 'false' }}"
+              data-issuer-editable="{{ 'false' if donation.inx in linked_issuer_donation else 'true' }}"
+              data-amount="{{ donation.amount | rupiah }}" data-amount-raw="{{ donation.amount }}"
+              data-description="{{ donation.description or '' }}"
+              data-payment="{{ donation.payment_method or '' }}"
+              data-created="{{ donation.created_at.strftime('%d %b %Y, %H:%M') if donation.created_at else '—' }}"
+              data-modified="{{ donation.last_modified_at.strftime('%d %b %Y, %H:%M') if donation.last_modified_at else '—' }}"
+              data-modified-by="{{ modified_by_usernames.get(donation.inx, 'System') }}"
+              data-modified-by-user="{{ 'true' if donation.inx in modified_by_registered_users else 'false' }}">
               <td class="muted-cell">
-                #TRX-{{ "%04d" | format(transaction.inx) }}
+                #TRX-{{ "%04d" | format(donation.inx) }}
               </td>
 
               <td>
-                <div class="transaction-badges">
-                  <span class="tags-badge {{ transaction_type | lower }}"
-                    aria-label="Type: {{ transaction_type | title }}">
-                    {{ transaction_type | title }}
+                <div class="donation-badges">
+                  <span class="tags-badge {{ donation_type | lower }}"
+                    aria-label="Type: {{ donation_type | title }}">
+                    {{ donation_type | title }}
                   </span>
 
-                  {% if transaction.inx in linked_issuer_transactions %}
+                  {% if donation.inx in linked_issuer_donation %}
                   <span class="tags-badge user-badge" aria-label="Issuer is a registered user">User</span>
                   {% endif %}
 
-                  <span class="tags-badge status-badge {{ transaction_status | lower }}"
-                    aria-label="Status: {{ transaction_status | title }}">
-                    {{ transaction_status | title }}
+                  <span class="tags-badge status-badge {{ donation_status | lower }}"
+                    aria-label="Status: {{ donation_status | title }}">
+                    {{ donation_status | title }}
                   </span>
                 </div>
               </td>
 
               <td class="amount">
-                {{ transaction.amount | rupiah }}
+                {{ donation.amount | rupiah }}
               </td>
 
-              <td class="description-cell" title="{{ transaction.description or '' }}">
-                {{ transaction.description or "—" }}
+              <td class="description-cell" title="{{ donation.description or '' }}">
+                {{ donation.description or "—" }}
               </td>
 
               <td class="date-cell">
-                {{ transaction.created_at.strftime("%d %b %Y")
-                if transaction.created_at else "—" }}
+                {{ donation.created_at.strftime("%d %b %Y")
+                if donation.created_at else "—" }}
               </td>
             </tr>
             {% endfor %}
@@ -260,7 +260,7 @@
             {% else %}
             <tr>
               <td colspan="6" class="empty-state">
-                No transactions found yet.
+                No donations found yet.
               </td>
             </tr>
             {% endif %}
@@ -302,22 +302,22 @@
       <div><strong>Every contribution matters</strong>
         <p>Keep your community informed and your records up to date.</p>
       </div>
-      <a href="/transactions/new" class="button-link"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+      <a href="/donation/new" class="button-link"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
           fill="currentColor" class="bi bi-plus" viewBox="0 0 16 16">
           <path
             d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4" />
         </svg>
-        Add transaction</a>
+        Add donation</a>
     </article>
   </aside>
 </section>
 {% endblock %}
 {% block overlays %}
-<dialog class="transaction-dialog" aria-labelledby="detail-title">
+<dialog class="donation-dialog" aria-labelledby="detail-title">
   <div class="dialog-heading">
     <div>
-      <p class="eyebrow">TRANSACTION DETAILS</p>
-      <h2 id="detail-title">Transaction</h2>
+      <p class="eyebrow">DONATION DETAILS</p>
+      <h2 id="detail-title">Donation</h2>
     </div>
     <button class="dialog-close" type="button" aria-label="Close details"><svg xmlns="http://www.w3.org/2000/svg"
         width="16" height="16" fill="currentColor" class="bi bi-x-lg" viewBox="0 0 16 16">
@@ -363,14 +363,14 @@
       <dd data-detail="modified-by"></dd>
     </div>
   </dl>
-  {% include "dashboard/_transaction_edit_form.html" %}
+  {% include "dashboard/_donation_edit_form.html" %}
 </dialog>
 {% endblock %}
 {% block scripts %}
 <script>
-  const dialog = document.querySelector('.transaction-dialog');
+  const dialog = document.querySelector('.donation-dialog');
   const closeDialog = () => dialog.close();
-  document.querySelectorAll('.transaction-row').forEach((row) => {
+  document.querySelectorAll('.donation-row').forEach((row) => {
     const openDetails = () => {
       document.querySelector('#detail-title').textContent = `#TRX-${String(row.dataset.id).padStart(4, '0')}`;
       const setDetail = (key, value, isRegisteredUser = false) => {

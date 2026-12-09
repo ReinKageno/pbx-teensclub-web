@@ -7,11 +7,11 @@ class NotifyLevel(str, Enum):
     DONATION = "donation"
     SAVING = "saving"
 
-class TransactionIO(str, Enum):
+class DonationIO(str, Enum):
     INCOME = "income"
     EXPENSE = "expense"
 
-class TransactionStatus(str, Enum):
+class DonationStatus(str, Enum):
     PENDING = "pending"
     CONFIRMED = "confirmed"
     CANCELLED = "cancelled"

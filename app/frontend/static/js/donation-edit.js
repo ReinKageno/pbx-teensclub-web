@@ -1,10 +1,10 @@
 (() => {
-  const dialog = document.querySelector('.transaction-dialog');
+  const dialog = document.querySelector('.donation-dialog');
   if (!dialog) return;
 
   const details = dialog.querySelector('.detail-grid');
-  const viewActions = dialog.querySelector('#transaction-view-actions');
-  const form = dialog.querySelector('#transaction-edit-form');
+  const viewActions = dialog.querySelector('#donation-view-actions');
+  const form = dialog.querySelector('#donation-edit-form');
   const errorMessage = form.querySelector('.edit-error');
   const issuerInput = form.elements.issuer;
   const issuerAccountNote = form.querySelector('.issuer-account-note');
@@ -15,7 +15,7 @@
   const statusInput = form.elements.status;
 
   const selectRow = (row) => {
-    dialog.dataset.transactionId = row.dataset.id;
+    dialog.dataset.donationId = row.dataset.id;
     issuerInput.value = row.dataset.issuer || '';
     const issuerIsLinked = row.dataset.issuerEditable === 'false';
     issuerInput.disabled = issuerIsLinked;
@@ -30,23 +30,23 @@
 
   // Capture row activation before the details handler opens the dialog.
   document.addEventListener('click', (event) => {
-    const row = event.target.closest?.('.transaction-row');
+    const row = event.target.closest?.('.donation-row');
     if (row) selectRow(row);
   }, true);
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' && event.key !== ' ') return;
-    const row = event.target.closest?.('.transaction-row');
+    const row = event.target.closest?.('.donation-row');
     if (row) selectRow(row);
   }, true);
 
-  dialog.querySelector('#edit-transaction-button').addEventListener('click', () => {
+  dialog.querySelector('#edit-donation-button').addEventListener('click', () => {
     viewActions.hidden = true;
     details.hidden = true;
     form.hidden = false;
     issuerInput.focus();
   });
 
-  dialog.querySelector('#cancel-transaction-edit').addEventListener('click', () => {
+  dialog.querySelector('#cancel-donation-edit').addEventListener('click', () => {
     form.hidden = true;
     details.hidden = false;
     viewActions.hidden = false;
@@ -63,7 +63,7 @@
     saveButton.disabled = true;
     errorMessage.textContent = '';
     try {
-      const response = await fetch(`/donation/${encodeURIComponent(dialog.dataset.transactionId)}`, {
+      const response = await fetch(`/donation/${encodeURIComponent(dialog.dataset.donationId)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -77,7 +77,7 @@
       });
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
-        throw new Error(body.detail || 'Unable to save transaction changes.');
+        throw new Error(body.detail || 'Unable to save donation changes.');
       }
       window.location.reload();
     } catch (error) {

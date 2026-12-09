@@ -11,7 +11,7 @@ from app import templates
 from app.function.donation_services import schedule_update_goal
 from app.function.frontend import rupiah
 from app.services.handlers import register_exception_handlers
-from app.routers import admin, application, goal, pages, transactions, users
+from app.routers import admin, application, goal, pages, donations, users
 
 
 @asynccontextmanager
@@ -41,7 +41,7 @@ register_exception_handlers(app)
 app.include_router(application.router)
 app.include_router(admin.router)
 app.include_router(goal.router)
-app.include_router(transactions.router)
+app.include_router(donations.router)
 app.include_router(users.router_user)
 app.include_router(users.router_notification)
 app.include_router(pages.router)

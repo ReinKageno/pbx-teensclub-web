@@ -7,7 +7,7 @@ from sqlalchemy import ARRAY, CheckConstraint, Date, DateTime, ForeignKey, Integ
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-from app.models.enums import GoalStatus, NotifyLevel, TransactionStatus, TransactionIO
+from app.models.enums import GoalStatus, NotifyLevel, DonationStatus, DonationIO
 
 
 class Base(DeclarativeBase):
@@ -19,6 +19,7 @@ class User(Base):
     __tablename__ = "user"
     __table_args__ = (
         UniqueConstraint("user_id", name="uq_server_user_user_id"),
+        UniqueConstraint("id", name="uq_server_user_id"),
         {"schema": "server"},
     )
 
@@ -26,7 +27,6 @@ class User(Base):
         primary_key=True,
         autoincrement=True,
         default=lambda: secrets.randbelow(int(GEN_USER)),
-        unique=True,
         nullable=False,
     )
 
@@ -165,18 +165,18 @@ class NotificationStatuses(Base):
         default=False,
     )
 
-class Transaction(Base):
-    __tablename__ = "transactions"
+class Donation(Base):
+    __tablename__ = "donations"
     __table_args__ = (   
         CheckConstraint("amount >= 0", name="check_amount_min_value"),
         {"schema": "economy_donation"}
     )
     inx: Mapped[int] = mapped_column(primary_key=True)
 
-    io: Mapped[TransactionIO] = mapped_column(
+    io: Mapped[DonationIO] = mapped_column(
        postgresql.ENUM(
-           TransactionIO,
-           name="transactionio",
+           DonationIO,
+           name="donationio",
            schema="economy_donation"
        )
     )
@@ -200,7 +200,7 @@ class Transaction(Base):
     # Optional account link; issuer remains the display name shown to users.
     issuer_user_id: Mapped[str | None] = mapped_column(
         String,
-        ForeignKey("server.user.user_id", name="fk_transactions_issuer_user_id_user"),
+        ForeignKey("server.user.user_id", name="fk_donations_issuer_user_id_user"),
         nullable=True,
         index=True,
     )
@@ -210,13 +210,13 @@ class Transaction(Base):
         nullable=True, # temporary
     )
 
-    status: Mapped[TransactionStatus] = mapped_column(
+    status: Mapped[DonationStatus] = mapped_column(
         postgresql.ENUM(
-            TransactionStatus,
-            name="transactionstatus",
+            DonationStatus,
+            name="donationstatus",
             schema="economy_donation",
         ),
-        default=TransactionStatus.PENDING,
+        default=DonationStatus.PENDING,
     )
 
     created_at: Mapped[datetime] = mapped_column(

@@ -1,27 +1,27 @@
 {% extends "dashboard/base.html" %}
-{% block title %}Transactions | Community Fund{% endblock %}
-{% block transactions_nav_class %}active{% endblock %}
-{% block transactions_nav_current %}aria-current="page"{% endblock %}
+{% block title %}Donations | Community Fund{% endblock %}
+{% block donations_nav_class %}active{% endblock %}
+{% block donations_nav_current %}aria-current="page"{% endblock %}
 {% block content %}
 <div class="page-heading">
           <div>
             <p class="eyebrow">FINANCIAL RECORDS</p>
-            <h1>Transactions</h1>
-            <p class="subtitle">Browse, filter, and review every transaction.</p>
+            <h1>Donations</h1>
+            <p class="subtitle">Browse, filter, and review every donation.</p>
           </div>
-          <div class="date-chip">⇄ <span>{{ total_transactions }} records</span></div>
+          <div class="date-chip">⇄ <span>{{ total_donations }} records</span></div>
         </div>
 
-        <section class="panel transaction-list-panel">
+        <section class="panel donation-list-panel">
           <div class="panel-heading">
             <div><span class="panel-symbol">⇄</span>
-              <h2>All Transactions</h2>
+              <h2>All Donations</h2>
             </div>
-            <span class="muted-copy">{{ total_transactions }} results</span>
+            <span class="muted-copy">{{ total_donations }} results</span>
           </div>
-          <form class="transaction-filters transaction-query-form px-3" action="/admin/dashboard/transactions" method="get">
-            <label class="filter-search" for="transaction-query">Search or filter transactions
-              <input class="transaction-filters" id="transaction-query" type="search" name="q" value="{{ q }}" maxlength="300"
+          <form class="donation-filters donation-query-form px-3" action="/admin/dashboard/donations" method="get">
+            <label class="filter-search" for="donation-query">Search or filter donations
+              <input class="donation-filters" id="donation-query" type="search" name="q" value="{{ q }}" maxlength="300"
                 placeholder="Filter (e.g. #name: Alex #date: 2026-11-01 - 2026-11-13)" autocomplete="off">
 							<p class="filter-help">Use <code>#name: Alice</code> to match the recorded issuer name, 
 								<code>#date: YYYY-MM-DD</code> or
@@ -33,45 +33,45 @@
 							</p>
             </label>
             <button class="filter-button" type="submit">Apply</button>
-            {% if q %}<a class="clear-filters" href="/admin/dashboard/transactions">Clear</a>{% endif %}
+            {% if q %}<a class="clear-filters" href="/admin/dashboard/donations">Clear</a>{% endif %}
             {% if filter_errors %}<p class="filter-error" role="alert">{{ filter_errors | join(" ") }}</p>{% endif %}
           </form>
 
           <div class="table-wrap pt-3">
-            <table class="all-transactions-table">
+            <table class="all-donations-table">
               <thead>
                 <tr>
-                  <th>Transaction</th>
+                  <th>Donation</th>
                   <th>Tags</th>
                   <th>Issuer</th>
                   <th>Amount</th>
                   <th>Date</th>
                 </tr>
               </thead>
-              <tbody id="transaction-rows" data-next-offset="{{ transactions | length }}" data-has-more="{{ 'true' if has_more_transactions else 'false' }}">
-                {% include "dashboard/_transaction_rows.html" %}
-                {% if not transactions %}
-                <tr><td colspan="5" class="empty-state{% if transactions_error %} error-state{% endif %}">
-                  {% if transactions_error %}
-                  Transactions could not be loaded. Please try again later.
+              <tbody id="donation-rows" data-next-offset="{{ donations | length }}" data-has-more="{{ 'true' if has_more_donations else 'false' }}">
+                {% include "dashboard/_donation_rows.html" %}
+                {% if not donations %}
+                <tr><td colspan="5" class="empty-state{% if donations_error %} error-state{% endif %}">
+                  {% if donations_error %}
+                  Donations could not be loaded. Please try again later.
                   {% else %}
-                  No transactions match these filters.
+                  No donations match these filters.
                   {% endif %}
                 </td></tr>
                 {% endif %}
               </tbody>
             </table>
           </div>
-          <div id="transactions-sentinel" class="transactions-sentinel" aria-hidden="true"></div>
-          <p id="transactions-load-status" class="transactions-load-status" aria-live="polite"></p>
+          <div id="donations-sentinel" class="donations-sentinel" aria-hidden="true"></div>
+          <p id="donations-load-status" class="donations-load-status" aria-live="polite"></p>
         </section>
 {% endblock %}
 {% block overlays %}
-<dialog class="transaction-dialog" aria-labelledby="detail-title">
+<dialog class="donation-dialog" aria-labelledby="detail-title">
     <div class="dialog-heading">
       <div>
         <p class="eyebrow">TRANSACTION DETAILS</p>
-        <h2 id="detail-title">Transaction</h2>
+        <h2 id="detail-title">Donation</h2>
       </div><button class="dialog-close" type="button" aria-label="Close details"><svg
           xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-x-lg"
           viewBox="0 0 16 16">
@@ -117,14 +117,14 @@
         <dd data-detail="modified-by"></dd>
       </div>
     </dl>
-    {% include "dashboard/_transaction_edit_form.html" %}
+    {% include "dashboard/_donation_edit_form.html" %}
   </dialog>
 {% endblock %}
 {% block scripts %}
 <script>
-    const dialog = document.querySelector('.transaction-dialog');
+    const dialog = document.querySelector('.donation-dialog');
     const closeDialog = () => dialog.close();
-    const bindTransactionRows = (root = document) => root.querySelectorAll('.transaction-row').forEach((row) => {
+    const bindDonationRows = (root = document) => root.querySelectorAll('.donation-row').forEach((row) => {
       if (row.dataset.detailsBound === 'true') return;
       row.dataset.detailsBound = 'true';
       const openDetails = () => {
@@ -154,44 +154,44 @@
         }
       });
     });
-    bindTransactionRows();
+    bindDonationRows();
     dialog.querySelector('.dialog-close').addEventListener('click', closeDialog);
     dialog.addEventListener('click', (event) => { if (event.target === dialog) closeDialog(); });
 
-    const transactionRows = document.getElementById('transaction-rows');
-    const sentinel = document.getElementById('transactions-sentinel');
-    const loadStatus = document.getElementById('transactions-load-status');
-    const filters = document.querySelector('.transaction-filters');
+    const donationRows = document.getElementById('donation-rows');
+    const sentinel = document.getElementById('donations-sentinel');
+    const loadStatus = document.getElementById('donations-load-status');
+    const filters = document.querySelector('.donation-filters');
     let isLoading = false;
 
-    const loadNextTransactions = async () => {
-      if (isLoading || transactionRows.dataset.hasMore !== 'true') return;
+    const loadNextDonations = async () => {
+      if (isLoading || donationRows.dataset.hasMore !== 'true') return;
       isLoading = true;
-      loadStatus.textContent = 'Loading more transactions…';
+      loadStatus.textContent = 'Loading more donations…';
       const params = new URLSearchParams(new FormData(filters));
-      params.set('offset', transactionRows.dataset.nextOffset);
+      params.set('offset', donationRows.dataset.nextOffset);
       try {
-        const response = await fetch(`/admin/dashboard/transactions/more?${params}`, {
+        const response = await fetch(`/admin/dashboard/donations/more?${params}`, {
           headers: { 'X-Requested-With': 'fetch' },
         });
-        if (!response.ok) throw new Error('Unable to load transactions');
+        if (!response.ok) throw new Error('Unable to load donations');
         const markup = await response.text();
-        const previousCount = transactionRows.querySelectorAll('.transaction-row').length;
-        transactionRows.insertAdjacentHTML('beforeend', markup);
-        bindTransactionRows(transactionRows);
-        const loadedCount = transactionRows.querySelectorAll('.transaction-row').length - previousCount;
-        transactionRows.dataset.nextOffset = String(Number(transactionRows.dataset.nextOffset) + loadedCount);
-        transactionRows.dataset.hasMore = response.headers.get('X-Has-More') === 'true' ? 'true' : 'false';
-        loadStatus.textContent = transactionRows.dataset.hasMore === 'true' ? '' : 'You’ve reached the end of the transaction list.';
+        const previousCount = donationRows.querySelectorAll('.donation-row').length;
+        donationRows.insertAdjacentHTML('beforeend', markup);
+        bindDonationRows(donationRows);
+        const loadedCount = donationRows.querySelectorAll('.donation-row').length - previousCount;
+        donationRows.dataset.nextOffset = String(Number(donationRows.dataset.nextOffset) + loadedCount);
+        donationRows.dataset.hasMore = response.headers.get('X-Has-More') === 'true' ? 'true' : 'false';
+        loadStatus.textContent = donationRows.dataset.hasMore === 'true' ? '' : 'You’ve reached the end of the donation list.';
       } catch (error) {
-        loadStatus.textContent = 'Could not load more transactions. Scroll to try again.';
+        loadStatus.textContent = 'Could not load more donations. Scroll to try again.';
       } finally {
         isLoading = false;
       }
     };
 
     const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) loadNextTransactions();
+      if (entries.some((entry) => entry.isIntersecting)) loadNextDonations();
     }, { rootMargin: '300px 0px' });
     observer.observe(sentinel);
   </script>
