@@ -3,7 +3,7 @@ from os import environ
 import secrets
 import uuid
 
-from sqlalchemy import ARRAY, CheckConstraint, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint, false, func
+from sqlalchemy import ARRAY, UUID, CheckConstraint, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint, false, func
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -15,24 +15,90 @@ class Base(DeclarativeBase):
 
 GEN_USER = environ.get("GEN_USER_ID")
 
-class User(Base):
-    __tablename__ = "user"
+class Roles(Base):
+    __tablename__ = "roles"
+    __table_args__ = (
+        {"schema": "authorization"},
+    )
+
+    id: Mapped[int] = mapped_column(
+        primary_key=True,
+    )
+
+    name: Mapped[str] = mapped_column(
+        String(50),
+        unique=True,
+        nullable=False,
+    )
+
+class Permissions(Base):
+    __tablename__ = "permissions"
+    __table_args__ = (
+        {"schema": "authorization"},
+    )
+
+    id: Mapped[int] = mapped_column(
+        primary_key=True,
+    )
+
+    name: Mapped[str] = mapped_column(
+        String(100),
+        unique=True,
+        nullable=False,
+    )
+
+class UserRoles(Base):
+    __tablename__ = "user_roles"
+    __table_args__ = (
+        {"schema": "authorization"},
+    )
+
+    user_id: Mapped[UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("identity.users.user_id"),
+        primary_key=True,
+    )
+
+    role_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("authorization.roles.id"),
+        primary_key=True,
+    )
+
+class RolePermissions(Base):
+    __tablename__ = "role_permissions"
+    __table_args__ = (
+        {"schema": "authorization"},
+    )
+
+    role_id: Mapped[int] = mapped_column(
+        ForeignKey("authorization.roles.id"),
+        primary_key=True,
+    )
+
+    permission_id: Mapped[int] = mapped_column(
+        ForeignKey("authorization.permissions.id"),
+        primary_key=True,
+    )
+
+class Users(Base):
+    __tablename__ = "users"
     __table_args__ = (
         UniqueConstraint("user_id", name="uq_server_user_user_id"),
         UniqueConstraint("id", name="uq_server_user_id"),
-        {"schema": "server"},
+        {"schema": "identity"},
     )
 
     id: Mapped[int] = mapped_column(
         primary_key=True,
         autoincrement=True,
-        default=lambda: secrets.randbelow(int(GEN_USER)),
         nullable=False,
     )
 
-    user_id: Mapped[str] = mapped_column(
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
         primary_key=True,
-        default=lambda: str(uuid.uuid4()),
+        default=uuid.uuid4,
         nullable=False,
     )
 
@@ -56,11 +122,6 @@ class User(Base):
         String(255),
         nullable=False,
     )
-
-    is_admin: Mapped[bool] = mapped_column(
-        nullable=False,
-        server_default=false(),
-    )
     status: Mapped[UserStatus] = mapped_column(
         postgresql.ENUM(
             UserStatus,
@@ -77,12 +138,12 @@ class User(Base):
 
 class UserSession(Base):
     __tablename__ = "session"
-    __table_args__ = {"schema": "server"}
+    __table_args__ = {"schema": "auth"}
 
-    id: Mapped[str] = mapped_column(
-        String(255),
+    id: Mapped[UUID] = mapped_column(
+        UUID(as_uuid=True),
+        default=uuid.uuid4,
         primary_key=True,
-        default=lambda: str(uuid.uuid4()),
     )
 
     user_id: Mapped[int] = mapped_column(
@@ -115,11 +176,12 @@ class UserSession(Base):
 
 class Notification(Base):
     __tablename__ = "notifications"
-    __table_args__ = {"schema":"server"}
+    __table_args__ = {"schema":"notifications"}
 
-    id: Mapped[str] = mapped_column(
+    id: Mapped[UUID] = mapped_column(
+        UUID(as_uuid=True),
+        default=uuid.uuid4,
         primary_key=True,
-        default=lambda: str(uuid.uuid4()),
         nullable=False,
     )
 
@@ -154,7 +216,7 @@ class Notification(Base):
 
 class NotificationStatuses(Base):
     __tablename__ = "notification_statuses"
-    __table_args__ = {"schema":"server"}
+    __table_args__ = {"schema":"notifications"}
 
     id: Mapped[str] = mapped_column(
         primary_key=True,
@@ -206,9 +268,13 @@ class Donation(Base):
     )
 
     # Optional account link; issuer remains the display name shown to users.
-    issuer_user_id: Mapped[str | None] = mapped_column(
-        String,
-        ForeignKey("server.user.user_id", name="fk_donations_issuer_user_id_user"),
+    issuer_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey(
+            "identity.users.user_id",
+            name="fk_donations_issuer_user_id_user",
+            ondelete="SET NULL",
+        ),
         nullable=True,
         index=True,
     )

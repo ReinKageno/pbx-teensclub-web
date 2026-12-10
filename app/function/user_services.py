@@ -8,6 +8,15 @@ from app.database.session import get_db
 from app.dependencies.user import UserRegisterForm
 from app.models import User, UserSession, Notification, NotificationStatuses
 from app.models.enums import UserStatus
+from app.models import (
+    Notification,
+    NotificationStatuses,
+    Permissions,
+    RolePermissions,
+    UserRoles,
+    UserSession,
+    Users,
+)
 from app.schemas.notification import NotificationCreate, NotificationSchema
 from app.services.exceptions import AppError
 
@@ -58,7 +67,7 @@ def update_session_activity(
 def get_optional_user(
     db_session: UserSession | None = Depends(get_optional_session),
     _: None = Depends(update_session_activity),
-) -> User | None:
+) -> Users | None:
     if db_session is None:
         return None
 
@@ -77,8 +86,8 @@ def get_optional_user(
     return user
 
 def get_current_user(
-    user: User | None = Depends(get_optional_user),
-) -> User:
+    user: Users | None = Depends(get_optional_user),
+) -> Users:
     if user is None:
         raise HTTPException(
             status_code=401,
@@ -88,15 +97,49 @@ def get_current_user(
     return user
 
 
-def get_current_admin(
-    user: User = Depends(get_current_user),
-) -> User:
-    if not user.is_admin:
-        raise HTTPException(
-            status_code=403,
-            detail="Admin permission required",
-        )
+def user_has_permission(
+    user: Users,
+    permission_name: str,
+    db: Session | None = None,
+) -> bool:
+    """Return whether this user receives a permission through any assigned role."""
+    if db is None:
+        db = Session.object_session(user)
+    if db is None:
+        return False
 
+    permission_id = db.scalar(
+        select(Permissions.id)
+        .select_from(UserRoles)
+        .join(RolePermissions, RolePermissions.role_id == UserRoles.role_id)
+        .join(Permissions, Permissions.id == RolePermissions.permission_id)
+        .where(
+            UserRoles.user_id == user.user_id,
+            Permissions.name == permission_name,
+        )
+        .limit(1)
+    )
+    return permission_id is not None
+
+
+def require_permission(permission_name: str):
+    def permission_dependency(
+        user: Users = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> Users:
+        if not user_has_permission(user, permission_name, db):
+            raise HTTPException(
+                status_code=403,
+                detail=f"Permission required: {permission_name}",
+            )
+        return user
+
+    return permission_dependency
+
+
+def get_current_admin(
+    user: Users = Depends(require_permission("administration.access")),
+) -> Users:
     return user
 
 def registration_user_exist(
@@ -110,7 +153,7 @@ def registration_user_exist(
         )
 
     usermail_exists = db.scalar(
-        select(User.email).where(User.email==usr.email)
+        select(Users.email).where(Users.email==usr.email)
     )
 
     if usermail_exists:
@@ -120,7 +163,7 @@ def registration_user_exist(
         )
 
     username_exists = db.scalar(
-        select(User.username).where(User.username==usr.username)
+        select(Users.username).where(Users.username==usr.username)
     )
 
     if username_exists:
@@ -132,7 +175,7 @@ def registration_user_exist(
     return True
 
 def create_notification(
-    user: User|Sequence[User]|list[User],
+    user: Users|Sequence[Users]|list[Users],
     notification: NotificationCreate,
     db: Session = Depends(get_db)
 ):
@@ -146,13 +189,7 @@ def create_notification(
     
     users_to_notify = []
 
-    # if notification.announcement:
-    #     if not new_notification.is_admin_only:
-    #         users_to_notify = db.scalars(select(User)).all()
-    #     else:
-    #         users_to_notify = db.scalars(select(User).filter(User.is_admin==True)).all()
-    # else:
-    #     users_to_notify = user
+    # Notification recipient selection is not implemented yet.
 
     if not users_to_notify:
         raise HTTPException(

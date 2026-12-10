@@ -137,6 +137,10 @@ With the virtual environment active and `.env` configured, run:
 alembic upgrade head
 ```
 
+The migrations create the RBAC tables, seed the permission catalog and built-in
+roles, preserve existing administrators, and assign the standard `user` role to
+existing accounts. Newly registered accounts receive that role automatically.
+
 ## Run the application
 
 Run the command from the repository root with the virtual environment active. `main.py` starts Uvicorn with auto-reload enabled and listens on port `8000` by default.
@@ -178,16 +182,19 @@ This is an experimental project and currently has a limited interface. Some acti
 
 In `/docs`, send a `POST` request to `/user/register` with the required registration data.
 
-### Make a user an administrator
+### Grant a user administrative access
 
-Currently, an administrator must be assigned in PostgreSQL. Connect to `pbxteensclub_db`, check the target username, then update that user's `is_admin` value:
+The `moderator`, `admin`, and `super_admin` roles receive `administration.access`. To grant the `admin` role, connect to `pbxteensclub_db`, check the target username, then run:
 
 ```sql
-SELECT * FROM server.user;
+SELECT user_id, username FROM identity.users WHERE username = 'username';
 
-UPDATE server.user
-SET is_admin = true
-WHERE username = 'username';
+INSERT INTO authorization.user_roles (user_id, role_id)
+SELECT u.user_id, r.id
+FROM identity.users AS u
+CROSS JOIN authorization.roles AS r
+WHERE u.username = 'username' AND r.name = 'admin'
+ON CONFLICT DO NOTHING;
 ```
 
-Check the selected username before running the `UPDATE` statement. Database changes may be difficult to reverse.
+Check the selected username before running the `INSERT` statement. Database changes may be difficult to reverse.
