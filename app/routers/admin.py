@@ -11,7 +11,7 @@ from app import templates, logger
 from app.database.session import get_db
 from app.function.donation_services import goal_calculator, sum_total_donation, query_donations
 from app.function.user_services import get_current_admin
-from app.models import Donation, User
+from app.models import Donation, Users
 from app.models.enums import GoalStatus, DonationStatus, DonationIO
 from app.services.exceptions import ResourceUnderConstructionError
 
@@ -174,19 +174,22 @@ def _modified_by_usernames(
     legacy_id_donations = set()
     for donation in donations:
         if donation.last_modified_by_user_id:
-            candidate_ids.add(donation.last_modified_by_user_id)
-        elif donation.last_modified_by:
             try:
-                UUID(donation.last_modified_by)
+                candidate_ids.add(UUID(donation.last_modified_by_user_id))
             except (ValueError, TypeError, AttributeError):
                 continue
-            candidate_ids.add(donation.last_modified_by)
+        elif donation.last_modified_by:
+            try:
+                modifier_id = UUID(donation.last_modified_by)
+            except (ValueError, TypeError, AttributeError):
+                continue
+            candidate_ids.add(modifier_id)
             legacy_id_donations.add(donation.inx)
 
     usernames = {
         user_id: username
-        for user_id, username in db.query(User.user_id, User.username)
-        .filter(User.user_id.in_(candidate_ids))
+        for user_id, username in db.query(Users.user_id, Users.username)
+        .filter(Users.user_id.in_(candidate_ids))
         .all()
     } if candidate_ids else {}
 
@@ -195,12 +198,16 @@ def _modified_by_usernames(
     for donation in donations:
         modifier_id = donation.last_modified_by_user_id
         if modifier_id:
-            username = usernames.get(modifier_id)
+            try:
+                modifier_id = UUID(modifier_id)
+            except (ValueError, TypeError, AttributeError):
+                modifier_id = None
+            username = usernames.get(modifier_id) if modifier_id else None
             labels[donation.inx] = username or "Unknown user"
             if username:
                 registered_user_donations.add(donation.inx)
         elif donation.inx in legacy_id_donations:
-            username = usernames.get(donation.last_modified_by)
+            username = usernames.get(UUID(donation.last_modified_by))
             labels[donation.inx] = username or "Unknown user"
             if username:
                 registered_user_donations.add(donation.inx)
@@ -210,7 +217,7 @@ def _modified_by_usernames(
 
 
 @router.get("/dashboard", tags=['Dashboard'])
-def dashboard(request: Request, user: User = Depends(get_current_admin), db: Session = Depends(get_db)):
+def dashboard(request: Request, user: Users = Depends(get_current_admin), db: Session = Depends(get_db)):
     donations_error = False
 
     try:
@@ -270,7 +277,7 @@ def dashboard(request: Request, user: User = Depends(get_current_admin), db: Ses
 def dashboard_donations(
     request: Request,
     q: str = Query(default="", max_length=300),
-    user: User = Depends(get_current_admin),
+    user: Users = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
     donations_error = False
@@ -316,9 +323,9 @@ def dashboard_donations(
 @router.get("/dashboard/donations/more", response_class=HTMLResponse, tags=['Dashboard'])
 def dashboard_donations_more(
     request: Request,
-    offset: int = Query(default=25, ge=0),
+    offset: int = Query(default=50, ge=0),
     q: str = Query(default="", max_length=300),
-    _: User = Depends(get_current_admin),
+    _: Users = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
     query, sort, _ = _filtered_donations(db, q)
@@ -350,7 +357,7 @@ def dashboard_donations_more(
 @router.get("/dashboard/goals", tags=['Dashboard'])
 def dashboard_goals(
     request: Request,
-    user: User = Depends(get_current_admin),
+    user: Users = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
     goals = goal_calculator(db, extract_history=True)

@@ -12,8 +12,19 @@ from app import logger
 from app.database.session import get_db
 from app.dependencies.user import UserLoginForm, UserRegisterForm
 from app.function import get_current_user, hash_password, verify_password, registration_user_exist, get_current_admin
-from app.function.user_services import get_optional_session, get_optional_user
-from app.models import Notification, NotificationStatuses, User, UserSession
+from app.function.user_services import (
+    get_optional_session,
+    get_optional_user,
+    user_has_permission,
+)
+from app.models import (
+    Notification,
+    NotificationStatuses,
+    Roles,
+    UserRoles,
+    Users,
+    UserSession,
+)
 from app.models.enums import NotifyLevel
 from app.schemas.notification import NotificationSchema, NotificationStatusSchema
 from app.schemas.user import UserLogMessageResponse
@@ -49,10 +60,10 @@ def user_login(response: Response, input: Annotated[UserLoginForm, Depends()], d
     now = datetime.now(timezone.utc)
 
     user = db.scalar(
-        select(User)
+        select(Users)
         .where(or_(
-            User.username == input.identity,
-            User.email == input.identity,
+            Users.username == input.identity,
+            Users.email == input.identity,
         ))
     )
 
@@ -96,7 +107,7 @@ def user_login(response: Response, input: Annotated[UserLoginForm, Depends()], d
 
 
 @router_user.post("/logout", response_model=UserLogMessageResponse)
-def user_logout(response: Response, user_session: UserSession | None = Depends(get_optional_session), user: User | None = Depends(get_optional_user), db: Session = Depends(get_db)):
+def user_logout(response: Response, user_session: UserSession | None = Depends(get_optional_session), user: Users | None = Depends(get_optional_user), db: Session = Depends(get_db)):
     response.delete_cookie("session_id")
     
     if user_session:
@@ -142,7 +153,7 @@ def user_register(response: Response, usr: Annotated[UserRegisterForm, Depends()
     now = datetime.now(timezone.utc)
 
     try:
-        user = User(
+        user = Users(
             username=usr.username,
             email=usr.email,
             password_hash=hash_password(usr.password),
@@ -151,6 +162,13 @@ def user_register(response: Response, usr: Annotated[UserRegisterForm, Depends()
 
         db.add(user)
         db.flush()
+
+        default_role = db.scalar(
+            select(Roles).where(Roles.name == "user")
+        )
+        if default_role is None:
+            raise RuntimeError("The RBAC user role is missing; run Alembic migrations.")
+        db.add(UserRoles(user_id=user.user_id, role_id=default_role.id))
 
         user_session = UserSession(
             user_id=user.id,
@@ -195,7 +213,7 @@ def get_user_profile(user_uuid: str, session_id: str | None = Cookie(default=Non
 
 
 @router_user.get("", response_model=List[NotificationSchema])
-def read_all_notifications(db: Session = Depends(get_db), _: User = Depends(get_current_admin)):
+def read_all_notifications(db: Session = Depends(get_db), _: Users = Depends(get_current_admin)):
     """Read all notification container from database."""
 
     return RedirectResponse(url="/not-found", status_code=404)
@@ -205,7 +223,7 @@ def read_all_notifications(db: Session = Depends(get_db), _: User = Depends(get_
 
 
 @router_notification.get("/get", response_model=List[NotificationSchema])
-def read_notification(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def read_notification(user: Users = Depends(get_current_user), db: Session = Depends(get_db)):
     """Read all notification from database. Login required."""
 
     logger.info("Is not implemented service: 'read_notification'")
@@ -229,7 +247,9 @@ def read_notification(user: User = Depends(get_current_user), db: Session = Depe
     for status in notifications_statuses:
         notification_content = status.notification
 
-        if notification_content.is_admin_only and not user.is_admin:
+        if notification_content.is_admin_only and not user_has_permission(
+            user, "administration.access", db
+        ):
             continue
 
         fetched_notification.append(NotificationSchema(
@@ -252,7 +272,7 @@ def read_notification(user: User = Depends(get_current_user), db: Session = Depe
 
 
 @router_notification.get("/{notification_id}/status", response_model=NotificationStatusSchema)
-def get_notification_status(notification_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def get_notification_status(notification_id: str, user: Users = Depends(get_current_user), db: Session = Depends(get_db)):
     """Get the read status of a specific notification for a user."""
 
     logger.info("Is not implemented service: 'get_notification_status'")
@@ -283,7 +303,9 @@ def get_notification_status(notification_id: str, user: User = Depends(get_curre
             detail="Cannot find related notification"
         )
     
-    if notification.is_admin_only and not user.user_admin:
+    if notification.is_admin_only and not user_has_permission(
+        user, "administration.access", db
+    ):
         raise HTTPException(
             status_code=403,
             detail="Forbidden request, you have no access",

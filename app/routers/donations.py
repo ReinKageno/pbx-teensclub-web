@@ -9,8 +9,12 @@ from sqlalchemy.orm import Session
 
 from app import templates, logger
 from app.database.session import get_db
-from app.function.user_services import get_current_admin, get_optional_user
-from app.models import Donation, User
+from app.function.user_services import (
+    get_current_admin,
+    get_optional_user,
+    user_has_permission,
+)
+from app.models import Donation, Users
 from app.models.enums import DonationIO, DonationStatus
 from app.schemas.donation import AdminDonationCreate, DonationResponse, DonationUpdate, UserDonationCreate
 
@@ -22,12 +26,15 @@ router = APIRouter(
 
 # Register a donation request
 @router.post("/new", response_model=DonationResponse)
-async def create_donation(request: Request, user: User | None = Depends(get_optional_user), db: Session = Depends(get_db)):
-    is_admin = user is not None and user.is_admin
+async def create_donation(request: Request, user: Users | None = Depends(get_optional_user), db: Session = Depends(get_db)):
+    has_administration_access = (
+        user is not None
+        and user_has_permission(user, "administration.access", db)
+    )
 
     model = (
         AdminDonationCreate
-        if is_admin
+        if has_administration_access
         else UserDonationCreate
     )
 
@@ -42,7 +49,7 @@ async def create_donation(request: Request, user: User | None = Depends(get_opti
             detail=exc.errors(include_url=False)
         ) from exc
 
-    if is_admin:
+    if has_administration_access:
         # Admins can optionally attribute the donation to someone else.
         data.issuer = data.issuer or user.username
     elif user is not None:
@@ -51,7 +58,7 @@ async def create_donation(request: Request, user: User | None = Depends(get_opti
     else:
         data.issuer = data.issuer or "Anonymous"
 
-    if is_admin:
+    if has_administration_access:
         donation_type = data.io
         donation_status = data.status
     else:
@@ -66,10 +73,12 @@ async def create_donation(request: Request, user: User | None = Depends(get_opti
         description=data.description,
         issuer=data.issuer,
         # Only link an issuer when the authenticated account is the source of
-        # that name. Guest input and an admin's alternate issuer stay unlinked.
+        # that name. Guest input and an alternate issuer stay unlinked.
         issuer_user_id=(
-            str(user.user_id)
-            if user is not None and (not is_admin or data.issuer == user.username)
+            user.user_id
+            if user is not None and (
+                not has_administration_access or data.issuer == user.username
+            )
             else None
         ),
         payment_method=data.payment_method,
@@ -98,18 +107,20 @@ async def create_donation(request: Request, user: User | None = Depends(get_opti
 @router.get("/new", response_class=HTMLResponse)
 def new_donation_page(
     request: Request,
-    user: User | None = Depends(get_optional_user)
+    user: Users | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
 ):
+    has_administration_access = (
+        user is not None
+        and user_has_permission(user, "administration.access", db)
+    )
     return templates.TemplateResponse(
         request=request,
         name="donation/new.html",
         context={
             "user": user,
             "is_logged_in": user is not None,
-            "is_admin": (
-                user is not None
-                and user.is_admin == True
-            ),
+            "has_administration_access": has_administration_access,
             "donation_types": list(DonationIO),
             "donation_statuses": list(DonationStatus),
         },
@@ -119,7 +130,7 @@ def new_donation_page(
 def edit_donation(
     donation_id: int,
     changes: DonationUpdate,
-    user: User = Depends(get_current_admin),
+    user: Users = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
     donation = db.get(Donation, donation_id)

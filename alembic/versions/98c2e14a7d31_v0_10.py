@@ -1,4 +1,4 @@
-"""Add optional account identity to transaction issuers.
+"""v0.10: Add optional account identity to transaction issuers.
 
 Revision ID: 98c2e14a7d31
 Revises: 4f8b2c91a6de

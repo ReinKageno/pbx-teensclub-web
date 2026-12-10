@@ -8,7 +8,7 @@ from app.database import get_db
 from app.dependencies import common_id_limit_parameters
 from app.function import get_current_admin
 from app.function.donation_services import goal_calculator
-from app.models import Goal, User
+from app.models import Goal, Users
 from app.schemas.goal import GoalCreate, GoalProgressResponse, GoalResponse
 
 
@@ -21,7 +21,7 @@ router = APIRouter(
 
 
 @router.post("/new", response_model=GoalResponse)
-def create_goal(goal: GoalCreate, db: Session = Depends(get_db), _: User = Depends(get_current_admin)):
+def create_goal(goal: GoalCreate, db: Session = Depends(get_db), _: Users = Depends(get_current_admin)):
     db_goal = Goal(
         name=goal.name,
         description=goal.description,
