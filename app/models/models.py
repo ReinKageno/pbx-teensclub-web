@@ -7,7 +7,7 @@ from sqlalchemy import ARRAY, CheckConstraint, Date, DateTime, ForeignKey, Integ
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-from app.models.enums import GoalStatus, NotifyLevel, DonationStatus, DonationIO
+from app.models.enums import GoalStatus, NotifyLevel, DonationStatus, DonationIO, UserStatus
 
 
 class Base(DeclarativeBase):
@@ -61,7 +61,15 @@ class User(Base):
         nullable=False,
         server_default=false(),
     )
-
+    status: Mapped[UserStatus] = mapped_column(
+        postgresql.ENUM(
+            UserStatus,
+            name="userstatus",
+            schema="server",
+        ),
+        server_default="ACTIVE",
+        nullable=False,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),

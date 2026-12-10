@@ -2,17 +2,20 @@ from datetime import date, datetime, timedelta, timezone
 import re
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import HTMLResponse
-from sqlalchemy import false, or_
+from sqlalchemy import delete, false, or_, select, update
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app import templates, logger
 from app.database.session import get_db
-from app.function.donation_services import goal_calculator, sum_total_donation, query_donations
-from app.function.user_services import get_current_admin
-from app.models import Donation, User
-from app.models.enums import GoalStatus, DonationStatus, DonationIO
+from app.function import goal_calculator, sum_total_donation, query_donations
+from app.function import sys_hash_password
+from app.function import get_current_admin
+from app.models import NotificationStatuses, Donation, User, UserSession
+from app.models.enums import GoalStatus, DonationStatus, DonationIO, UserStatus
+from app.schemas.user import AdminUserUpdate
 from app.services.exceptions import ResourceUnderConstructionError
 
 router = APIRouter(
@@ -377,10 +380,125 @@ def dashboard_goals(
     )
 
 
-@router.get("/users", tags=['User'])
-def page_community(request: Request):
-    logger.info("'users' page is unvailable")
-    raise ResourceUnderConstructionError()
+def _get_managed_user(user_uuid: str, db: Session) -> User:
+    user = db.scalar(select(User).where(User.user_id == user_uuid))
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    return user
+
+
+@router.get("/users", response_class=HTMLResponse, tags=["User"])
+def users_page(
+    request: Request,
+    q: str = Query(default="", max_length=100),
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    query = db.query(User)
+    if q.strip():
+        term = f"%{q.strip()}%"
+        query = query.filter(or_(
+            User.username.ilike(term),
+            User.display_name.ilike(term),
+            User.email.ilike(term),
+        ))
+    users = query.order_by(User.created_at.desc()).limit(100).all()
+    return templates.TemplateResponse(
+        request=request,
+        name="dashboard/users.html",
+        context={
+            "users": users,
+            "q": q,
+            "current_user": {
+                "display_name": admin.username,
+                "role": "Administrator",
+                "user_id": admin.user_id,
+            },
+            "current_year": datetime.now(timezone.utc).year,
+        },
+    )
+
+
+@router.patch("/users/{user_uuid}", tags=["User"])
+def update_user(
+    user_uuid: str,
+    changes: AdminUserUpdate,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    user = _get_managed_user(user_uuid, db)
+    updates = changes.model_dump(exclude_unset=True, exclude_none=True)
+    if not updates:
+        raise HTTPException(status_code=422, detail="Provide at least one field to update")
+
+    if updates.get("status") == UserStatus.SUSPENDED and user.user_id == admin.user_id:
+        raise HTTPException(status_code=409, detail="You cannot suspend your own administrator account")
+
+    username = updates.get("username")
+    if username is not None:
+        if not username:
+            raise HTTPException(status_code=422, detail="Username cannot be blank")
+        duplicate = db.scalar(select(User.user_id).where(
+            User.username == username,
+            User.user_id != user.user_id,
+        ))
+        if duplicate is not None:
+            raise HTTPException(status_code=409, detail="Username is already used")
+
+    display_name = updates.get("display_name")
+    if display_name is not None and not display_name:
+        raise HTTPException(status_code=422, detail="Display name cannot be blank")
+
+    if "password" in updates:
+        user.password_hash = sys_hash_password(updates.pop("password"))
+    for field, value in updates.items():
+        setattr(user, field, value)
+
+    try:
+        if user.status == UserStatus.SUSPENDED:
+            # Suspending takes effect immediately, including for existing sessions.
+            db.execute(delete(UserSession).where(UserSession.user_id == user.id))
+        db.commit()
+        db.refresh(user)
+    except SQLAlchemyError:
+        db.rollback()
+        logger.exception("Failed to update user %s", user_uuid)
+        raise HTTPException(status_code=500, detail="Unable to update user") from None
+
+    return {
+        "user_id": user.user_id,
+        "username": user.username,
+        "display_name": user.display_name,
+        "status": user.status,
+    }
+
+
+@router.delete("/users/{user_uuid}", status_code=status.HTTP_204_NO_CONTENT, tags=["User"])
+def delete_user(
+    user_uuid: str,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    user = _get_managed_user(user_uuid, db)
+    if user.user_id == admin.user_id:
+        raise HTTPException(status_code=409, detail="You cannot delete your own administrator account")
+
+    try:
+        # Preserve financial history while removing links to the deleted account.
+        db.execute(update(Donation).where(
+            Donation.issuer_user_id == user.user_id,
+        ).values(issuer_user_id=None))
+        db.execute(update(Donation).where(
+            Donation.last_modified_by_user_id == user.user_id,
+        ).values(last_modified_by_user_id=None))
+        db.execute(delete(NotificationStatuses).where(NotificationStatuses.user_id == user.id))
+        db.execute(delete(UserSession).where(UserSession.user_id == user.id))
+        db.delete(user)
+        db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        logger.exception("Failed to delete user %s", user_uuid)
+        raise HTTPException(status_code=500, detail="Unable to delete user") from None
 
 
 @router.get("/dashboard/report", tags=['Dashboard'])

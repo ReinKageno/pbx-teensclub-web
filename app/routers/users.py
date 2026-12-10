@@ -11,10 +11,10 @@ from sqlalchemy.orm import Session, selectinload
 from app import logger
 from app.database.session import get_db
 from app.dependencies.user import UserLoginForm, UserRegisterForm
-from app.function import get_current_user, hash_password, verify_password, registration_user_exist, get_current_admin
+from app.function import get_current_user, sys_hash_password, verify_password, registration_user_exist, get_current_admin
 from app.function.user_services import get_optional_session, get_optional_user
 from app.models import Notification, NotificationStatuses, User, UserSession
-from app.models.enums import NotifyLevel
+from app.models.enums import NotifyLevel, UserStatus
 from app.schemas.notification import NotificationSchema, NotificationStatusSchema
 from app.schemas.user import UserLogMessageResponse
 from app.services.exceptions import ResourceUnderConstructionError
@@ -60,6 +60,12 @@ def user_login(response: Response, input: Annotated[UserLoginForm, Depends()], d
         raise HTTPException(
             status_code=401,
             detail="Invalid credentials"
+        )
+
+    if user.status != UserStatus.ACTIVE:
+        raise HTTPException(
+            status_code=403,
+            detail="This account has been suspended",
         )
 
     if verify_password(input.password, user.password_hash):
@@ -145,7 +151,7 @@ def user_register(response: Response, usr: Annotated[UserRegisterForm, Depends()
         user = User(
             username=usr.username,
             email=usr.email,
-            password_hash=hash_password(usr.password),
+            password_hash=sys_hash_password(usr.password),
             display_name=usr.name
         )
 

@@ -20,3 +20,7 @@ class GoalStatus(str, Enum):
     ACTIVE = "active"
     UPCOMING = "upcoming"
     FINISHED = "finished"
+
+class UserStatus(str, Enum):
+    ACTIVE = "active"
+    SUSPENDED = "suspended"

@@ -1,0 +1,63 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}Users | Community Fund Admin{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="/static/css/users.css">{% endblock %}
+
+{% block content %}
+<section class="users-page">
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">Account management</p>
+      <h1>Users</h1>
+      <p>Manage account details and access status.</p>
+    </div>
+    <form class="users-search" method="get" action="/admin/users">
+      <input type="search" name="q" value="{{ q }}" placeholder="Search users" aria-label="Search users">
+      <button type="submit">Search</button>
+    </form>
+  </div>
+
+  <div class="users-panel">
+    {% if users %}
+    <div class="users-table-wrap">
+      <table class="users-table">
+        <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Status</th><th>Created</th><th></th></tr></thead>
+        <tbody>
+          {% for account in users %}
+          <tr>
+            <td><strong>{{ account.display_name }}</strong><small>@{{ account.username }}</small></td>
+            <td>{{ account.email }}</td>
+            <td>{{ "Administrator" if account.is_admin else "Member" }}</td>
+            <td><span class="status status-{{ account.status.value }}">{{ account.status.value | title }}</span></td>
+            <td>{{ account.created_at.strftime('%d %b %Y') if account.created_at else "-" }}</td>
+            <td><button class="manage-user" type="button" data-user-id="{{ account.user_id }}" data-username="{{ account.username }}" data-display-name="{{ account.display_name }}" data-status="{{ account.status.value }}" data-self="{{ 'true' if account.user_id == current_user.user_id else 'false' }}">Manage</button></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="empty-state">No users found.</p>
+    {% endif %}
+  </div>
+</section>
+
+<dialog class="user-dialog" id="user-dialog">
+  <div class="dialog-heading"><div><p class="eyebrow">Account</p><h2 id="dialog-user-title">Manage user</h2></div><button class="dialog-close" type="button" aria-label="Close">×</button></div>
+  <p class="dialog-error" id="user-dialog-error" role="alert"></p>
+  <form id="user-edit-form" class="user-edit-form">
+    <label>Username<input name="username" required minlength="3" maxlength="40"></label>
+    <label>Display name<input name="display_name" required maxlength="40"></label>
+    <label>New password <small>(leave blank to keep it)</small><input name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password"></label>
+    <button type="submit" class="primary-action">Save changes</button>
+  </form>
+  <div class="danger-zone">
+    <h3>Account access</h3>
+    <p id="status-description"></p>
+    <button type="button" id="status-button" class="secondary-action"></button>
+    <button type="button" id="delete-user-button" class="danger-action">Delete account</button>
+  </div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}<script src="/static/js/users.js" defer></script>{% endblock %}
