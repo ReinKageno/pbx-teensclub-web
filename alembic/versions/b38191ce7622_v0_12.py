@@ -24,10 +24,8 @@ def upgrade() -> None:
         CREATE TYPE server.userstatus AS ENUM ('ACTIVE', 'SUSPENDED')
     """)
 
-    op.add_column(
-        "user",
-        sa.Column(
-            "status",
+    op.add_column( "user",
+        sa.Column( "status",
             postgresql.ENUM(
                 "ACTIVE",
                 "SUSPENDED",

@@ -138,19 +138,19 @@ def upgrade() -> None:
     # Seed only the access required by the application migration. Existing
     # role/permission rows are retained if this revision is reapplied manually.
     op.execute(
-        "INSERT INTO authorization.roles (name) VALUES "
+        "INSERT INTO \"authorization\".roles (name) VALUES "
         "('moderator'), ('admin'), ('super_admin') "
         "ON CONFLICT (name) DO NOTHING"
     )
     op.execute(
-        "INSERT INTO authorization.permissions (name) "
+        "INSERT INTO \"authorization\".permissions (name) "
         "VALUES ('administration.access') "
         "ON CONFLICT (name) DO NOTHING"
     )
     op.execute(
-        "INSERT INTO authorization.role_permissions (role_id, permission_id) "
-        "SELECT r.id, p.id FROM authorization.roles AS r "
-        "CROSS JOIN authorization.permissions AS p "
+        "INSERT INTO \"authorization\".role_permissions (role_id, permission_id) "
+        "SELECT r.id, p.id FROM \"authorization\".roles AS r "
+        "CROSS JOIN \"authorization\".permissions AS p "
         "WHERE r.name IN ('moderator', 'admin', 'super_admin') "
         "AND p.name = 'administration.access' "
         "ON CONFLICT DO NOTHING"
@@ -159,9 +159,9 @@ def upgrade() -> None:
     # Preserve the old access boundary for every existing administrator.
     # Assigning the admin role also gives these users the new permission.
     op.execute(
-        "INSERT INTO authorization.user_roles (user_id, role_id) "
-        "SELECT u.user_id, r.id FROM identity.users AS u "
-        "CROSS JOIN authorization.roles AS r "
+        "INSERT INTO \"authorization\".user_roles (user_id, role_id) "
+        "SELECT u.user_id, r.id FROM \"identity\".users AS u "
+        "CROSS JOIN \"authorization\".roles AS r "
         "WHERE u.is_admin IS TRUE AND r.name = 'admin' "
         "ON CONFLICT DO NOTHING"
     )
@@ -171,17 +171,18 @@ def upgrade() -> None:
 def downgrade() -> None:
     # Recreate the legacy flag from the effective RBAC permission before
     # removing the authorization data.
-    op.add_column(
-        "users",
-        sa.Column("is_admin", sa.Boolean(), nullable=False, server_default=sa.text("false")),
-        schema="identity",
+    # The legacy flag can still exist if this revision was applied from an
+    # earlier version of the migration. Keep downgrade safe in that case.
+    op.execute(
+        "ALTER TABLE \"identity\".users "
+        "ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT false"
     )
     op.execute(
-        "UPDATE identity.users AS u SET is_admin = TRUE "
+        "UPDATE \"identity\".users AS u SET is_admin = TRUE "
         "WHERE EXISTS ("
-        "SELECT 1 FROM authorization.user_roles AS ur "
-        "JOIN authorization.role_permissions AS rp ON rp.role_id = ur.role_id "
-        "JOIN authorization.permissions AS p ON p.id = rp.permission_id "
+        "SELECT 1 FROM \"authorization\".user_roles AS ur "
+        "JOIN \"authorization\".role_permissions AS rp ON rp.role_id = ur.role_id "
+        "JOIN \"authorization\".permissions AS p ON p.id = rp.permission_id "
         "WHERE ur.user_id = u.user_id AND p.name = 'administration.access'"
         ")"
     )

@@ -108,7 +108,7 @@ def upgrade() -> None:
     # databases that already applied v0.12 before this revision was added.
     op.execute(
         sa.text(
-            "INSERT INTO authorization.roles (name) VALUES "
+            "INSERT INTO \"authorization\".roles (name) VALUES "
             "('treasurer'), ('user'), ('guest') "
             "ON CONFLICT (name) DO NOTHING"
         )
@@ -117,7 +117,7 @@ def upgrade() -> None:
     permission_values = ", ".join(f"('{name}')" for name in PERMISSIONS)
     op.execute(
         sa.text(
-            "INSERT INTO authorization.permissions (name) VALUES "
+            "INSERT INTO \"authorization\".permissions (name) VALUES "
             f"{permission_values} ON CONFLICT (name) DO NOTHING"
         )
     )
@@ -129,11 +129,11 @@ def upgrade() -> None:
     )
     op.execute(
         sa.text(
-            "INSERT INTO authorization.role_permissions (role_id, permission_id) "
+            "INSERT INTO \"authorization\".role_permissions (role_id, permission_id) "
             "SELECT r.id, p.id "
             f"FROM (VALUES {grant_values}) AS grants(role_name, permission_name) "
-            "JOIN authorization.roles AS r ON r.name = grants.role_name "
-            "JOIN authorization.permissions AS p ON p.name = grants.permission_name "
+            "JOIN \"authorization\".roles AS r ON r.name = grants.role_name "
+            "JOIN \"authorization\".permissions AS p ON p.name = grants.permission_name "
             "ON CONFLICT DO NOTHING"
         )
     )
@@ -142,13 +142,13 @@ def upgrade() -> None:
     # other existing accounts the standard role; leave any custom role intact.
     op.execute(
         sa.text(
-            "INSERT INTO authorization.user_roles (user_id, role_id) "
+            "INSERT INTO \"authorization\".user_roles (user_id, role_id) "
             "SELECT u.user_id, r.id "
-            "FROM identity.users AS u "
-            "CROSS JOIN authorization.roles AS r "
+            "FROM \"identity\".users AS u "
+            "CROSS JOIN \"authorization\".roles AS r "
             "WHERE r.name = 'user' "
             "AND NOT EXISTS ("
-            "SELECT 1 FROM authorization.user_roles AS ur "
+            "SELECT 1 FROM \"authorization\".user_roles AS ur "
             "WHERE ur.user_id = u.user_id"
             ") "
             "ON CONFLICT DO NOTHING"
@@ -160,33 +160,33 @@ def downgrade() -> None:
     permission_names = ", ".join(f"'{name}'" for name in PERMISSIONS)
     op.execute(
         sa.text(
-            "DELETE FROM authorization.user_roles AS ur "
-            "USING authorization.roles AS r "
+            "DELETE FROM \"authorization\".user_roles AS ur "
+            "USING \"authorization\".roles AS r "
             "WHERE ur.role_id = r.id AND r.name = 'user'"
         )
     )
     op.execute(
         sa.text(
-            "DELETE FROM authorization.role_permissions AS rp "
-            "USING authorization.permissions AS p "
+            "DELETE FROM \"authorization\".role_permissions AS rp "
+            "USING \"authorization\".permissions AS p "
             f"WHERE rp.permission_id = p.id AND p.name IN ({permission_names})"
         )
     )
     op.execute(
         sa.text(
-            "DELETE FROM authorization.permissions "
+            "DELETE FROM \"authorization\".permissions "
             f"WHERE name IN ({permission_names})"
         )
     )
     op.execute(
         sa.text(
-            "DELETE FROM authorization.roles AS r "
+            "DELETE FROM \"authorization\".roles AS r "
             "WHERE r.name IN ('treasurer', 'user', 'guest') "
             "AND NOT EXISTS ("
-            "SELECT 1 FROM authorization.role_permissions AS rp "
+            "SELECT 1 FROM \"authorization\".role_permissions AS rp "
             "WHERE rp.role_id = r.id"
             ") AND NOT EXISTS ("
-            "SELECT 1 FROM authorization.user_roles AS ur "
+            "SELECT 1 FROM \"authorization\".user_roles AS ur "
             "WHERE ur.role_id = r.id"
             ")"
         )
