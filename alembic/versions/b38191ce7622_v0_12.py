@@ -1,4 +1,4 @@
-"""v0.12
+"""v0.12 (Reskuker): Add account status
 
 Revision ID: b38191ce7622
 Revises: 6edea6513b4f

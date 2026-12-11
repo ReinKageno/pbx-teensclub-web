@@ -1,4 +1,4 @@
-"""Seed the RBAC catalog and initial role grants.
+"""v0.13: Seed the RBAC catalog and initial role grants.
 
 Revision ID: a17d9c4e6b20
 Revises: 39b6e770919c

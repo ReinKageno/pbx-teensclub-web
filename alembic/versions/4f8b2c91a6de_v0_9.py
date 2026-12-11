@@ -1,4 +1,4 @@
-"""Add transaction modifier user ID.
+"""v0.9: Add transaction modifier user ID.
 
 Revision ID: 4f8b2c91a6de
 Revises: 1c65244f87eb

@@ -1,4 +1,4 @@
-"""v0.11
+"""v0.11 Refactor transaction to donation
 
 Revision ID: 6edea6513b4f
 Revises: 98c2e14a7d31
