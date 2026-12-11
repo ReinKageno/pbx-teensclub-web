@@ -32,7 +32,7 @@
         <form method="post" action="/donation/new">
           <div class="form-field">
             <label class="field-label" for="donor-name">Nama</label>
-            {% if is_admin %}
+            {% if has_administration_access %}
             <div class="admin-name-default" id="admin-name-default">
               <input class="form-control name-readonly color-muted" id="donor-name" type="text" value="{{ user.username }}" readonly aria-describedby="name-help">
               <input type="hidden" id="admin-default-issuer" name="issuer" value="{{ user.username }}">
@@ -56,7 +56,7 @@
             {% endif %}
           </div>
 
-          {% if is_admin %}
+          {% if has_administration_access %}
           <fieldset class="admin-settings form-field">
             <legend class="group-label">Advanced settings</legend>
             <div class="admin-settings-grid">
