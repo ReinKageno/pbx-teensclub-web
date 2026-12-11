@@ -1,7 +1,7 @@
 
 from datetime import date, datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.models.enums import GoalStatus
 
@@ -9,7 +9,7 @@ from app.models.enums import GoalStatus
 class GoalBase(BaseModel):
     name: str
     description: str | None = None
-    target_amount: int
+    target_amount: int = Field(gt=0)
     start_date: date
     end_date: date | None = None
 

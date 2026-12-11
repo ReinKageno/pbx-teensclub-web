@@ -316,7 +316,13 @@ class Donation(Base):
 
 class Goal(Base):
     __tablename__ = "goals"
-    __table_args__ = {"schema": "economy_donation"}
+    __table_args__ = (
+        CheckConstraint(
+            "target_amount > 0",
+            name="check_goal_target_amount_positive",
+        ),
+        {"schema": "economy_donation"},
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(
