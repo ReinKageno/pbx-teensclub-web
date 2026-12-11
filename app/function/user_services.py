@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.database.session import get_db
 from app.dependencies.user import UserRegisterForm
-from app.models import User, UserSession, Notification, NotificationStatuses
+from app.models import Users, UserSession, Notification, NotificationStatuses
 from app.models.enums import UserStatus
 from app.models import (
     Notification,
@@ -76,8 +76,8 @@ def get_optional_user(
         raise AppError(detail="Cannot process user session.")
 
     user = db.scalar(
-        select(User).where(
-            User.id == db_session.user_id
+        select(Users).where(
+            Users.id == db_session.user_id
         )
     )
     if user is None or user.status != UserStatus.ACTIVE:

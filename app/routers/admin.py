@@ -387,8 +387,8 @@ def dashboard_goals(
     )
 
 
-def _get_managed_user(user_uuid: str, db: Session) -> User:
-    user = db.scalar(select(User).where(User.user_id == user_uuid))
+def _get_managed_user(user_uuid: str, db: Session) -> Users:
+    user = db.scalar(select(Users).where(Users.user_id == user_uuid))
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")
     return user
@@ -398,18 +398,18 @@ def _get_managed_user(user_uuid: str, db: Session) -> User:
 def users_page(
     request: Request,
     q: str = Query(default="", max_length=100),
-    admin: User = Depends(get_current_admin),
+    admin: UserSession = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
-    query = db.query(User)
+    query = db.query(Users)
     if q.strip():
         term = f"%{q.strip()}%"
         query = query.filter(or_(
-            User.username.ilike(term),
-            User.display_name.ilike(term),
-            User.email.ilike(term),
+            Users.username.ilike(term),
+            Users.display_name.ilike(term),
+            Users.email.ilike(term),
         ))
-    users = query.order_by(User.created_at.desc()).limit(100).all()
+    users = query.order_by(Users.created_at.desc()).limit(100).all()
     return templates.TemplateResponse(
         request=request,
         name="dashboard/users.html",
@@ -430,7 +430,7 @@ def users_page(
 def update_user(
     user_uuid: str,
     changes: AdminUserUpdate,
-    admin: User = Depends(get_current_admin),
+    admin: Users = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
     user = _get_managed_user(user_uuid, db)
@@ -445,9 +445,9 @@ def update_user(
     if username is not None:
         if not username:
             raise HTTPException(status_code=422, detail="Username cannot be blank")
-        duplicate = db.scalar(select(User.user_id).where(
-            User.username == username,
-            User.user_id != user.user_id,
+        duplicate = db.scalar(select(Users.user_id).where(
+            Users.username == username,
+            Users.user_id != user.user_id,
         ))
         if duplicate is not None:
             raise HTTPException(status_code=409, detail="Username is already used")
@@ -483,7 +483,7 @@ def update_user(
 @router.delete("/users/{user_uuid}", status_code=status.HTTP_204_NO_CONTENT, tags=["User"])
 def delete_user(
     user_uuid: str,
-    admin: User = Depends(get_current_admin),
+    admin: Users = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
     user = _get_managed_user(user_uuid, db)
