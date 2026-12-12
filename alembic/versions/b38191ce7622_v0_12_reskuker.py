@@ -24,7 +24,7 @@ def upgrade() -> None:
         CREATE TYPE server.userstatus AS ENUM ('ACTIVE', 'SUSPENDED')
     """)
 
-    op.add_column( "user",
+    op.add_column( "users",
         sa.Column( "status",
             postgresql.ENUM(
                 "ACTIVE",
@@ -36,10 +36,10 @@ def upgrade() -> None:
             server_default="ACTIVE",
             nullable=False,
         ),
-        schema="server",
+        schema="identity",
     )
 
 
 def downgrade() -> None:
-    op.drop_column("user", "status", schema="server")
+    op.drop_column("users", "status", schema="identity")
     op.execute("DROP TYPE server.userstatus")

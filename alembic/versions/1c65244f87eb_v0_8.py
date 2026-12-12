@@ -31,7 +31,7 @@ def upgrade() -> None:
 def downgrade() -> None:
     """Downgrade schema."""
     op.alter_column("notifications", "level", new_column_name="type", schema="server")
-    op.alter_column("transactions", "io", new_column_name="type", schema="economy_donation")
+    op.alter_column("transactions", "io", new_column_name="flow", schema="economy_donation")
 
     op.execute("ALTER TYPE server.notifylevel RENAME TO notifytype")
     op.execute("ALTER TYPE economy_donation.transactionio RENAME TO transactiontype")
