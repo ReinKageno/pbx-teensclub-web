@@ -49,18 +49,17 @@ async def create_donation(request: Request, user: Users | None = Depends(get_opt
             detail=exc.errors(include_url=False)
         ) from exc
 
-    if has_administration_access:
-        # Admins can optionally attribute the donation to someone else.
-        data.issuer = data.issuer or user.username
-    elif user is not None:
-        # Regular users cannot submit a different issuer through the form.
-        data.issuer = user.username
+    if user is not None:
+        if has_administration_access:
+            data.issuer = data.issuer or user.username
+        else:
+            data.issuer = user.username
     else:
         data.issuer = data.issuer or "Anonymous"
 
-    if has_administration_access:
-        donation_type = data.io
-        donation_status = data.status
+    if has_administration_access and isinstance(data, AdminDonationCreate):
+        donation_type = data.io or DonationIO.INCOME
+        donation_status = data.status or DonationStatus.PENDING
     else:
         donation_type = DonationIO.INCOME
         donation_status = DonationStatus.PENDING

@@ -9,7 +9,7 @@ from app.models.enums import NotifyLevel
 class NotificationBase(BaseModel):
     level: NotifyLevel
     message: str
-    link: str | None = False
+    link: str | None = None
     is_admin_only: bool = False
 
 class NotificationCreate(NotificationBase):

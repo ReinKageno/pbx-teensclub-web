@@ -6,7 +6,6 @@ from sqlalchemy.orm import Session
 
 from app.database.session import get_db
 from app.dependencies.user import UserRegisterForm
-from app.models import Users, UserSession, Notification, NotificationStatuses
 from app.models.enums import UserStatus
 from app.models import (
     Notification,
@@ -152,11 +151,11 @@ def registration_user_exist(
             detail="This username is reserved",
         )
 
-    usermail_exists = db.scalar(
+    user_mail_exists = db.scalar(
         select(Users.email).where(Users.email==usr.email)
     )
 
-    if usermail_exists:
+    if user_mail_exists:
         raise HTTPException(
             status_code=409,
             detail="Email is already used"

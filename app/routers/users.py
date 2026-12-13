@@ -7,32 +7,28 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import delete, or_, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, selectinload
+from starlette.responses import JSONResponse
 
-from app import logger
+from app import logger, templates
 from app.database.session import get_db
 from app.dependencies.user import UserLoginForm, UserRegisterForm
 from app.function import get_current_user, sys_hash_password, verify_password, registration_user_exist, get_current_admin
 from app.function.user_services import (
     get_optional_session,
     get_optional_user,
-    user_has_permission,
 )
 from app.models import (
-    Notification,
-    NotificationStatuses,
     Roles,
     UserRoles,
     Users,
     UserSession,
 )
-from app.models.enums import NotifyLevel, UserStatus
+from app.models.enums import UserStatus
 from app.schemas.notification import NotificationSchema, NotificationStatusSchema
-from app.schemas.user import UserLogMessageResponse
 from app.services.exceptions import ResourceUnderConstructionError
 
 
 router_user = APIRouter(
-    prefix="/user",
     tags=["User"],
 )
 
@@ -42,15 +38,15 @@ router_notification = APIRouter(
 )
 
 
-@router_user.post("/login", response_model=UserLogMessageResponse)
-def user_login(response: Response, input: Annotated[UserLoginForm, Depends()], db: Session = Depends(get_db)):
-    if not input.identity:
+@router_user.post("/api/login")
+def login(response: Response, request: Request, login_form: UserLoginForm, db: Session = Depends(get_db)):
+    if not login_form.identity:
         raise HTTPException(
             status_code=411,
             detail="Username or email cannot be empty"
         )
     
-    if not input.password:
+    if not login_form.password:
         raise HTTPException(
             status_code=411,
             detail="Password cannot be empty"
@@ -62,8 +58,8 @@ def user_login(response: Response, input: Annotated[UserLoginForm, Depends()], d
     user = db.scalar(
         select(Users)
         .where(or_(
-            Users.username == input.identity,
-            Users.email == input.identity,
+            Users.username == login_form.identity,
+            Users.email == login_form.identity,
         ))
     )
 
@@ -79,7 +75,7 @@ def user_login(response: Response, input: Annotated[UserLoginForm, Depends()], d
             detail="This account has been suspended",
         )
 
-    if verify_password(input.password, user.password_hash):
+    if verify_password(login_form.password, user.password_hash):
         db_user_session = UserSession(
             user_id=user.id,
             session_id=session_id,
@@ -91,6 +87,12 @@ def user_login(response: Response, input: Annotated[UserLoginForm, Depends()], d
         db.add(db_user_session)
         db.commit()
 
+        logger.info(f"UserLogger: User {user.username} was logged in. UUID: {user.user_id}")
+
+        json_response = JSONResponse(
+            content={"redirect_url": str(request.url_for("homepage"))},
+            status_code=200,
+        )
         response.set_cookie(
             key="session_id",
             value=session_id,
@@ -99,11 +101,8 @@ def user_login(response: Response, input: Annotated[UserLoginForm, Depends()], d
             samesite="lax",
             max_age=60 * 60 * 24 * 30,
         )
+        return json_response
 
-        logger.info(f"UserLogger: User {user.username} was logged in. UUID: {user.user_id}")
-
-        return {"message": "Logged in"}
-    
     else:
         logger.warning(f"UserLogger: User {user.username} tried to login with wrong password. UUID: {user.user_id}")
         raise HTTPException(
@@ -112,8 +111,20 @@ def user_login(response: Response, input: Annotated[UserLoginForm, Depends()], d
         )
 
 
-@router_user.post("/logout", response_model=UserLogMessageResponse)
-def user_logout(response: Response, user_session: UserSession | None = Depends(get_optional_session), user: Users | None = Depends(get_optional_user), db: Session = Depends(get_db)):
+@router_user.get("/login")
+def page_login(request: Request, user = Depends(get_optional_session)):
+    if user:
+        redirect = request.url_for("homepage")
+        return RedirectResponse(redirect, status_code=302)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="login.html",
+    )
+
+
+@router_user.post("/api/logout")
+def logout(response: Response, request: Request, user_session: UserSession | None = Depends(get_optional_session), user: Users | None = Depends(get_optional_user), db: Session = Depends(get_db)):
     response.delete_cookie("session_id")
     
     if user_session:
@@ -130,11 +141,27 @@ def user_logout(response: Response, user_session: UserSession | None = Depends(g
     if user:
         logger.info(f"UserLogger: User {user.username} was logged out. UUID: {user.user_id}")
 
-    return {"message": "Logged out"}
+    json_response = JSONResponse(
+        content={"redirect_url": str(request.url_for("homepage"))},
+        status_code=200,
+    )
+    return json_response
 
 
-@router_user.post("/register", response_model=UserLogMessageResponse)
-def user_register(response: Response, usr: Annotated[UserRegisterForm, Depends()], session_id: str | None = Cookie(default=None), db: Session = Depends(get_db)):
+# THIS IS DEBUG ONLY ROUTER. WILL NOT IMPLEMENT IN FUTURE
+@router_user.get("/user/logout")
+def page_logout(request: Request, user = Depends(get_optional_session)):
+    return templates.TemplateResponse(
+        request=request,
+        name="logout.html",
+        context={
+            "logged_in": bool(user),
+        },
+    )
+
+
+@router_user.post("/api/register")
+def register(response: Response, request: Request, usr: UserRegisterForm, session_id: str | None = Cookie(default=None), db: Session = Depends(get_db)):
     if session_id:
         raise HTTPException(
             status_code=409,
@@ -142,12 +169,6 @@ def user_register(response: Response, usr: Annotated[UserRegisterForm, Depends()
         )
 
     registration_user_exist(usr, db)
-
-    if usr.password != usr.confirm_password:
-        raise HTTPException(
-            status_code=400,
-            detail="Password don't match",
-        )
 
     if len(usr.password) < 8:
         raise HTTPException(
@@ -160,10 +181,10 @@ def user_register(response: Response, usr: Annotated[UserRegisterForm, Depends()
 
     try:
         user = Users(
-            username=usr.username,
+            username=usr.username.lower(),
             email=usr.email,
             password_hash=sys_hash_password(usr.password),
-            display_name=usr.name
+            display_name=usr.display_name
         )
 
         db.add(user)
@@ -186,7 +207,7 @@ def user_register(response: Response, usr: Annotated[UserRegisterForm, Depends()
 
         db.add(user_session)
         db.commit()
-        logger.info(1, f"UserLogger: {user.user_id} was created with username {user.username}")
+        logger.info(f"UserLogger: {user.user_id} was created with username {user.username}")
 
     except Exception as e:
         logger.error(f"UserLogger: Failed to create account for user {usr.username}")
@@ -196,6 +217,10 @@ def user_register(response: Response, usr: Annotated[UserRegisterForm, Depends()
             status_code=500
         )
 
+    json_response = JSONResponse(
+        content={"redirect": str(request.url_for("homepage"))},
+        status_code=200,
+    )
     response.set_cookie(
         key="session_id",
         value=session_id,
@@ -204,8 +229,19 @@ def user_register(response: Response, usr: Annotated[UserRegisterForm, Depends()
         samesite="lax",
         max_age=60 * 60 * 24 * 30,
     )
+    return json_response
 
-    return {"message": "Registered successfully"}
+
+@router_user.get("/register")
+def page_register(request: Request, user: Session = Depends(get_optional_session)):
+    if user:
+        redirect = request.url_for("homepage")
+        return RedirectResponse(url=redirect, status_code=303)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="register.html",
+    )
 
 
 @router_user.get("/profile/{user_uuid}")
@@ -218,14 +254,14 @@ def get_user_profile(user_uuid: str, session_id: str | None = Cookie(default=Non
     return RedirectResponse(url="/not-found", status_code=404)
 
 
-@router_user.get("", response_model=List[NotificationSchema])
+@router_user.get("/api/notification-read/all", response_model=List[NotificationSchema])
 def read_all_notifications(db: Session = Depends(get_db), _: Users = Depends(get_current_admin)):
     """Read all notification container from database."""
 
     return RedirectResponse(url="/not-found", status_code=404)
 
-    notifications_list = db.query(Notification).all()
-    return notifications_list
+    # notifications_list = db.query(Notification).all()
+    # return notifications_list
 
 
 @router_notification.get("/get", response_model=List[NotificationSchema])
@@ -235,46 +271,46 @@ def read_notification(user: Users = Depends(get_current_user), db: Session = Dep
     logger.info("Is not implemented service: 'read_notification'")
     return RedirectResponse(url="not-found", status_code=404)
 
-    notifications_statuses = db.scalars(
-        select(NotificationStatuses)
-        .filter(NotificationStatuses.user_id==user.id)
-        .options(selectinload(Notification))
-        .order_by(NotificationStatuses.notification.created_at)
-    ).all()
-
-    if not notifications_statuses:
-        raise HTTPException(
-            status_code=404,
-            detail="Cannot find any notification for this user"
-        )
-
-    fetched_notification = []
-
-    for status in notifications_statuses:
-        notification_content = status.notification
-
-        if notification_content.is_admin_only and not user_has_permission(
-            user, "administration.access", db
-        ):
-            continue
-
-        fetched_notification.append(NotificationSchema(
-            id=notification_content.id,
-            level=notification_content.level,
-            link=notification_content.link,
-            message=notification_content.message,
-            is_admin_only=notification_content.is_admin_only,
-            created_at=notification_content.created_at,
-            is_read=status.is_read,
-        ))
-
-    if not fetched_notification:
-        raise HTTPException(
-            status_code=404,
-            detail="Cannot find any accessible notification for this user"
-        )
-
-    return fetched_notification
+    # notifications_statuses = db.scalars(
+    #     select(NotificationStatuses)
+    #     .filter(NotificationStatuses.user_id==user.id)
+    #     .options(selectinload(Notification))
+    #     .order_by(NotificationStatuses.notification.created_at)
+    # ).all()
+    #
+    # if not notifications_statuses:
+    #     raise HTTPException(
+    #         status_code=404,
+    #         detail="Cannot find any notification for this user"
+    #     )
+    #
+    # fetched_notification = []
+    #
+    # for status in notifications_statuses:
+    #     notification_content = status.notification
+    #
+    #     if notification_content.is_admin_only and not user_has_permission(
+    #         user, "administration.access", db
+    #     ):
+    #         continue
+    #
+    #     fetched_notification.append(NotificationSchema(
+    #         id=notification_content.id,
+    #         level=notification_content.level,
+    #         link=notification_content.link,
+    #         message=notification_content.message,
+    #         is_admin_only=notification_content.is_admin_only,
+    #         created_at=notification_content.created_at,
+    #         is_read=status.is_read,
+    #     ))
+    #
+    # if not fetched_notification:
+    #     raise HTTPException(
+    #         status_code=404,
+    #         detail="Cannot find any accessible notification for this user"
+    #     )
+    #
+    # return fetched_notification
 
 
 @router_notification.get("/{notification_id}/status", response_model=NotificationStatusSchema)
@@ -284,45 +320,46 @@ def get_notification_status(notification_id: str, user: Users = Depends(get_curr
     logger.info("Is not implemented service: 'get_notification_status'")
     return RedirectResponse(url="not-found", status_code=404)
 
-    mock_status = db.scalar(
-        select(NotificationStatuses)
-        .filter(
-            NotificationStatuses.notification_id==notification_id,
-            NotificationStatuses.user_id==user.user_id
-        )
-    )
-
-    if not mock_status:
-        raise HTTPException(
-            status_code=404,
-            detail="Cannot find any notification for this user"
-        )
-
-    notification = db.scalar(
-        select(Notification)
-        .filter(Notification.id==notification_id)
-    )    
-
-    if not notification:
-        raise HTTPException(
-            status_code=404,
-            detail="Cannot find related notification"
-        )
-    
-    if notification.is_admin_only and not user_has_permission(
-        user, "administration.access", db
-    ):
-        raise HTTPException(
-            status_code=403,
-            detail="Forbidden request, you have no access",
-        )
-
-    return NotificationStatusSchema(
-        id=mock_status.id,
-        is_admin_only=notification.is_admin_only,
-        created_at=notification.created_at,
-        is_read=mock_status.is_read,
-    )
+    # mock_status = db.scalar(
+    #     select(NotificationStatuses)
+    #     .filter(
+    #         NotificationStatuses.notification_id==notification_id,
+    #         NotificationStatuses.user_id==user.user_id
+    #     )
+    # )
+    #
+    # if not mock_status:
+    #     raise HTTPException(
+    #         status_code=404,
+    #         detail="Cannot find any notification for this user"
+    #     )
+    #
+    # notification = db.scalar(
+    #     select(Notification)
+    #     .filter(Notification.id==notification_id)
+    # )
+    #
+    # if not notification:
+    #     raise HTTPException(
+    #         status_code=404,
+    #         detail="Cannot find related notification"
+    #     )
+    #
+    # if notification.is_admin_only and not user_has_permission(
+    #     user, "administration.access", db
+    # ):
+    #     raise HTTPException(
+    #         status_code=403,
+    #         detail="Forbidden request, you have no access",
+    #     )
+    #
+    # return NotificationStatusSchema(
+    #     id=mock_status.id,
+    #     level=NotifyLevel.SYSTEM,
+    #     is_admin_only=notification.is_admin_only,
+    #     created_at=notification.created_at,
+    #     is_read=mock_status.is_read
+    # )
 
 
 @router_notification.patch("/{notification_id}/read", response_model=NotificationSchema)
@@ -333,16 +370,16 @@ def mark_as_read(notification_id: str, user_id: int, db: Session = Depends(get_d
     return RedirectResponse(url="not-found", status_code=404)
 
     # Mocking update:
-    updated_notification = Notification(
-        id=notification_id,
-        level=NotifyLevel.SYSTEM,
-        message="Server maintenance tonight.",
-        link="/",
-        is_admin_only=False,
-        created_at=datetime.now()
-    )
-
-    return updated_notification
+    # updated_notification = Notification(
+    #     id=notification_id,
+    #     level=NotifyLevel.SYSTEM,
+    #     message="Server maintenance tonight.",
+    #     link="/",
+    #     is_admin_only=False,
+    #     created_at=datetime.now()
+    # )
+    #
+    # return updated_notification
 
 
 @router_user.get("/profile")

@@ -25,7 +25,6 @@ def upgrade() -> None:
     op.alter_column('user', 'id',
         existing_type=sa.VARCHAR(),
         type_=sa.Integer(),
-        existing_nullable=False,
         schema='server',
         postgresql_using='"id"::integer',
     )
@@ -56,8 +55,6 @@ def downgrade() -> None:
     op.alter_column('user', 'id',
         existing_type=sa.Integer(),
         type_=sa.VARCHAR(),
-        existing_nullable=False,
-        autoincrement=True,
         schema='server',
         postgresql_using='"id"::varchar',
     )

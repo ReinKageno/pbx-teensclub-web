@@ -1,5 +1,5 @@
 
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, HTMLResponse
 
 from app.services.exceptions import AppError, ResourceNotFoundError, ResourceUnderConstructionError

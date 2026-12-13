@@ -20,9 +20,15 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def upgrade() -> None:
     """Upgrade schema."""
+    op.execute("ALTER TYPE server.userstatus SET SCHEMA identity")
+    op.execute("ALTER TYPE server.notifylevel SET SCHEMA notifications")
+    op.execute("DROP SCHEMA IF EXISTS server CASCADE")
     pass
 
 
 def downgrade() -> None:
     """Downgrade schema."""
+    op.execute("CREATE SCHEMA IF NOT EXISTS server")
+    op.execute("ALTER TYPE notifications.notifylevel SET SCHEMA server")
+    op.execute("ALTER TYPE identity.userstatus SET SCHEMA server")
     pass

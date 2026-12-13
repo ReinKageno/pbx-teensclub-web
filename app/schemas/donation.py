@@ -7,7 +7,6 @@ from app.models.enums import DonationStatus, DonationIO
 
 class DonationBase(BaseModel):
     inx: int
-    issuer: str
     amount: int
     description: str | None
     created_at: datetime
@@ -38,11 +37,12 @@ class DonationResponse(DonationBase):
     io: DonationIO
     status: DonationStatus
 
-    model_config = {
-        "from_attributes": True 
-    }
+    model_config = ConfigDict(
+        from_attributes=True,
+    )
 
 class DonationExpense(DonationBase):
+    issuer: str
     pass
 
 class DonationRecent(BaseModel):

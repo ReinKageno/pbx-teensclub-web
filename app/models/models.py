@@ -1,9 +1,19 @@
 from datetime import date, datetime
-from os import environ
-import secrets
 import uuid
 
-from sqlalchemy import ARRAY, UUID, CheckConstraint, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint, false, func
+from sqlalchemy import (
+    UUID,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    UniqueConstraint,
+    false,
+    func,
+    Identity,
+)
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -12,8 +22,6 @@ from app.models.enums import GoalStatus, NotifyLevel, DonationStatus, DonationIO
 
 class Base(DeclarativeBase):
     pass
-
-GEN_USER = environ.get("GEN_USER_ID")
 
 class Roles(Base):
     __tablename__ = "roles"
@@ -84,18 +92,18 @@ class RolePermissions(Base):
 class Users(Base):
     __tablename__ = "users"
     __table_args__ = (
-        UniqueConstraint("user_id", name="uq_server_user_user_id"),
-        UniqueConstraint("id", name="uq_server_user_id"),
+        UniqueConstraint("user_id", name="uq_user_uuid"),
+        UniqueConstraint("id", name="uq_user_id"),
         {"schema": "identity"},
     )
 
     id: Mapped[int] = mapped_column(
+        Identity(),
         primary_key=True,
         autoincrement=True,
-        nullable=False,
     )
 
-    user_id: Mapped[uuid.UUID] = mapped_column(
+    user_id: Mapped[UUID] = mapped_column(
         UUID(as_uuid=True),
         primary_key=True,
         default=uuid.uuid4,
@@ -126,7 +134,7 @@ class Users(Base):
         postgresql.ENUM(
             UserStatus,
             name="userstatus",
-            schema="server",
+            schema="identity",
         ),
         server_default="ACTIVE",
         nullable=False,
@@ -189,7 +197,7 @@ class Notification(Base):
         postgresql.ENUM(
             NotifyLevel,
             name="notifylevel",
-            schema="server",
+            schema="notifications",
         ),
         
         default=NotifyLevel.SYSTEM,
@@ -200,8 +208,9 @@ class Notification(Base):
         String(2000),
     )
 
-    link: Mapped[str] = mapped_column(
+    link: Mapped[str | None] = mapped_column(
         String(200),
+        nullable=True,
     )
 
     is_admin_only: Mapped[bool] = mapped_column(
@@ -223,7 +232,8 @@ class NotificationStatuses(Base):
         nullable=False,
     )
 
-    notification_id: Mapped[str] = mapped_column(
+    notification_id: Mapped[UUID] = mapped_column(
+        UUID(as_uuid=True),
         nullable=False,
     )
 
@@ -268,7 +278,7 @@ class Donation(Base):
     )
 
     # Optional account link; issuer remains the display name shown to users.
-    issuer_user_id: Mapped[uuid.UUID | None] = mapped_column(
+    issuer_user_id: Mapped[UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey(
             "identity.users.user_id",
