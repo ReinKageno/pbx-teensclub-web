@@ -1,4 +1,4 @@
-"""v0.12 (Reskuker): Add account status
+"""v0.12.1 (Reskuker): Add account status
 
 Revision ID: b38191ce7622
 Revises: 6edea6513b4f
@@ -15,8 +15,8 @@ from sqlalchemy.dialects import postgresql
 # revision identifiers, used by Alembic.
 revision: str = 'b38191ce7622'
 down_revision: Union[str, Sequence[str], None] = '6edea6513b4f'
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+branch_labels: Union[str, Sequence[str], None] = 'reskuker'
+depends_on: Union[str, Sequence[str], None] = '39b6e770919c'
 
 
 def upgrade() -> None:

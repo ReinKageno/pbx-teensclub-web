@@ -1,5 +1,4 @@
-from fastapi import APIRouter, Request, status
-from starlette.exceptions import HTTPException as SHTTPException
+from fastapi import APIRouter, Request
 
 from app import templates, logger
 from app.services.exceptions import ResourceUnderConstructionError

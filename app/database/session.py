@@ -8,6 +8,12 @@ load_dotenv()
 
 DATABASE_URL = environ['DATABASE_URL']
 
+if not DATABASE_URL:
+    raise RuntimeError("DATABASE_URL is not set")
+
+if not DATABASE_URL.startswith(("postgresql", "mysql")):
+    raise ValueError(f"Unsupported database: {DATABASE_URL}")
+
 engine = create_engine(DATABASE_URL, echo=True)
 
 SessionLocal = sessionmaker(

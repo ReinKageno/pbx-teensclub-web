@@ -1,3 +1,4 @@
+import secrets
 from datetime import datetime, timedelta, timezone
 
 from fastapi import Cookie, Depends, HTTPException
@@ -6,7 +7,6 @@ from sqlalchemy.orm import Session
 
 from app.database.session import get_db
 from app.dependencies.user import UserRegisterForm
-from app.models import Users, UserSession, Notification, NotificationStatuses
 from app.models.enums import UserStatus
 from app.models import (
     Notification,
@@ -19,6 +19,12 @@ from app.models import (
 )
 from app.schemas.notification import NotificationCreate, NotificationSchema
 from app.services.exceptions import AppError
+
+
+def to_utc(dt: datetime) -> datetime:
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
 
 
 def get_optional_session(
@@ -39,10 +45,11 @@ def get_optional_session(
 
     now = datetime.now(timezone.utc)
 
-    if now >= db_session.expires_at:
+    if now >= to_utc(db_session.expires_at):
         return None
 
     return db_session
+
 
 def update_session_activity(
     db_session: UserSession | None = Depends(get_optional_session),
@@ -64,6 +71,7 @@ def update_session_activity(
 
     db.commit()
 
+
 def get_optional_user(
     db_session: UserSession | None = Depends(get_optional_session),
     _: None = Depends(update_session_activity),
@@ -84,6 +92,7 @@ def get_optional_user(
         return None
 
     return user
+
 
 def get_current_user(
     user: Users | None = Depends(get_optional_user),
@@ -142,6 +151,22 @@ def get_current_admin(
 ) -> Users:
     return user
 
+
+def create_user_session(
+    user: Users,
+) -> UserSession:
+    session_id = secrets.token_urlsafe(32)
+    now = datetime.now(timezone.utc)
+
+    return UserSession(
+        user_id=user.id,
+        session_id=session_id,
+        last_active_at=now,
+        expires_at=now + timedelta(days=7),
+        max_expires_at=now + timedelta(days=30),
+    )
+
+
 def registration_user_exist(
     usr: UserRegisterForm,
     db: Session,
@@ -152,11 +177,11 @@ def registration_user_exist(
             detail="This username is reserved",
         )
 
-    usermail_exists = db.scalar(
+    user_mail_exists = db.scalar(
         select(Users.email).where(Users.email==usr.email)
     )
 
-    if usermail_exists:
+    if user_mail_exists:
         raise HTTPException(
             status_code=409,
             detail="Email is already used"
@@ -173,6 +198,7 @@ def registration_user_exist(
         )
 
     return True
+
 
 def create_notification(
     user: Users|Sequence[Users]|list[Users],

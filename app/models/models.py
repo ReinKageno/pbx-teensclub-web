@@ -1,10 +1,21 @@
 from datetime import date, datetime
-from os import environ
-import secrets
 import uuid
 
-from sqlalchemy import ARRAY, UUID, CheckConstraint, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint, false, func
-from sqlalchemy.dialects import postgresql
+from sqlalchemy import (
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    UniqueConstraint,
+    false,
+    func,
+    text,
+    Enum,
+    Identity,
+    Uuid,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from app.models.enums import GoalStatus, NotifyLevel, DonationStatus, DonationIO, UserStatus
@@ -13,13 +24,8 @@ from app.models.enums import GoalStatus, NotifyLevel, DonationStatus, DonationIO
 class Base(DeclarativeBase):
     pass
 
-GEN_USER = environ.get("GEN_USER_ID")
-
 class Roles(Base):
-    __tablename__ = "roles"
-    __table_args__ = (
-        {"schema": "authorization"},
-    )
+    __tablename__ = "authorization_roles"
 
     id: Mapped[int] = mapped_column(
         primary_key=True,
@@ -32,10 +38,7 @@ class Roles(Base):
     )
 
 class Permissions(Base):
-    __tablename__ = "permissions"
-    __table_args__ = (
-        {"schema": "authorization"},
-    )
+    __tablename__ = "authorization_permissions"
 
     id: Mapped[int] = mapped_column(
         primary_key=True,
@@ -48,55 +51,48 @@ class Permissions(Base):
     )
 
 class UserRoles(Base):
-    __tablename__ = "user_roles"
-    __table_args__ = (
-        {"schema": "authorization"},
-    )
+    __tablename__ = "authorization_user_roles"
 
-    user_id: Mapped[UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("identity.users.user_id"),
+    user_id: Mapped[Uuid] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("identity_users.user_id"),
         primary_key=True,
     )
 
     role_id: Mapped[int] = mapped_column(
         Integer,
-        ForeignKey("authorization.roles.id"),
+        ForeignKey("authorization_roles.id"),
         primary_key=True,
     )
 
 class RolePermissions(Base):
-    __tablename__ = "role_permissions"
-    __table_args__ = (
-        {"schema": "authorization"},
-    )
+    __tablename__ = "authorization_role_permissions"
 
     role_id: Mapped[int] = mapped_column(
-        ForeignKey("authorization.roles.id"),
+        ForeignKey("authorization_roles.id"),
         primary_key=True,
     )
 
     permission_id: Mapped[int] = mapped_column(
-        ForeignKey("authorization.permissions.id"),
+        ForeignKey("authorization_permissions.id"),
         primary_key=True,
     )
 
 class Users(Base):
-    __tablename__ = "users"
+    __tablename__ = "identity_users"
     __table_args__ = (
-        UniqueConstraint("user_id", name="uq_server_user_user_id"),
-        UniqueConstraint("id", name="uq_server_user_id"),
-        {"schema": "identity"},
+        UniqueConstraint("user_id", name="uq_user_uuid"),
+        UniqueConstraint("id", name="uq_user_id"),
     )
 
     id: Mapped[int] = mapped_column(
+        Identity(),
         primary_key=True,
         autoincrement=True,
-        nullable=False,
     )
 
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
+    user_id: Mapped[Uuid] = mapped_column(
+        Uuid(as_uuid=True),
         primary_key=True,
         default=uuid.uuid4,
         nullable=False,
@@ -114,6 +110,7 @@ class Users(Base):
     )
 
     email: Mapped[str] = mapped_column(
+        String(100),
         unique=True,
         nullable=False,
     )
@@ -123,10 +120,11 @@ class Users(Base):
         nullable=False,
     )
     status: Mapped[UserStatus] = mapped_column(
-        postgresql.ENUM(
+        Enum(
             UserStatus,
-            name="userstatus",
-            schema="server",
+            native_enum=False,
+            create_constraint=True,
+            name="userstatus"
         ),
         server_default="ACTIVE",
         nullable=False,
@@ -137,11 +135,10 @@ class Users(Base):
     )
 
 class UserSession(Base):
-    __tablename__ = "session"
-    __table_args__ = {"schema": "auth"}
+    __tablename__ = "auth_session"
 
-    id: Mapped[UUID] = mapped_column(
-        UUID(as_uuid=True),
+    id: Mapped[Uuid] = mapped_column(
+        Uuid(as_uuid=True),
         default=uuid.uuid4,
         primary_key=True,
     )
@@ -176,22 +173,21 @@ class UserSession(Base):
 
 class Notification(Base):
     __tablename__ = "notifications"
-    __table_args__ = {"schema":"notifications"}
 
-    id: Mapped[UUID] = mapped_column(
-        UUID(as_uuid=True),
+    id: Mapped[Uuid] = mapped_column(
+        Uuid(as_uuid=True),
         default=uuid.uuid4,
         primary_key=True,
         nullable=False,
     )
 
     level: Mapped[NotifyLevel] = mapped_column(
-        postgresql.ENUM(
+        Enum(
             NotifyLevel,
-            name="notifylevel",
-            schema="server",
+            native_enum=False,
+            create_constraint=True,
+            name="notifylevel"
         ),
-        
         default=NotifyLevel.SYSTEM,
         nullable=False,
     )
@@ -200,8 +196,9 @@ class Notification(Base):
         String(2000),
     )
 
-    link: Mapped[str] = mapped_column(
+    link: Mapped[str | None] = mapped_column(
         String(200),
+        nullable=True,
     )
 
     is_admin_only: Mapped[bool] = mapped_column(
@@ -216,14 +213,15 @@ class Notification(Base):
 
 class NotificationStatuses(Base):
     __tablename__ = "notification_statuses"
-    __table_args__ = {"schema":"notifications"}
 
     id: Mapped[str] = mapped_column(
+        String(255),
         primary_key=True,
         nullable=False,
     )
 
-    notification_id: Mapped[str] = mapped_column(
+    notification_id: Mapped[Uuid] = mapped_column(
+        Uuid(as_uuid=True),
         nullable=False,
     )
 
@@ -236,19 +234,20 @@ class NotificationStatuses(Base):
     )
 
 class Donation(Base):
-    __tablename__ = "donations"
+    __tablename__ = "economy_donations"
     __table_args__ = (   
         CheckConstraint("amount >= 0", name="check_amount_min_value"),
-        {"schema": "economy_donation"}
     )
     inx: Mapped[int] = mapped_column(primary_key=True)
 
     io: Mapped[DonationIO] = mapped_column(
-       postgresql.ENUM(
-           DonationIO,
-           name="donationio",
-           schema="economy_donation"
-       )
+        Enum(
+            DonationIO,
+            native_enum=False,
+            create_constraint=True,
+            name="donationio"
+        ),
+        nullable=False,
     )
 
     amount: Mapped[int] = mapped_column(
@@ -268,10 +267,10 @@ class Donation(Base):
     )
 
     # Optional account link; issuer remains the display name shown to users.
-    issuer_user_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True),
+    issuer_user_id: Mapped[Uuid | None] = mapped_column(
+        Uuid(as_uuid=True),
         ForeignKey(
-            "identity.users.user_id",
+            "identity_users.user_id",
             name="fk_donations_issuer_user_id_user",
             ondelete="SET NULL",
         ),
@@ -281,14 +280,15 @@ class Donation(Base):
 
     payment_method: Mapped[str | None] = mapped_column(
         String(50),
-        nullable=True, # temporary
+        nullable=True, # TODO Temporary
     )
 
     status: Mapped[DonationStatus] = mapped_column(
-        postgresql.ENUM(
+        Enum(
             DonationStatus,
-            name="donationstatus",
-            schema="economy_donation",
+            native_enum=False,
+            create_constraint=True,
+            name="donationstatus"
         ),
         default=DonationStatus.PENDING,
     )
@@ -310,13 +310,12 @@ class Donation(Base):
     )
 
     last_modified_by_user_id: Mapped[str | None] = mapped_column(
-        String,
+        String(255),
         nullable=True,
     )
 
 class Goal(Base):
-    __tablename__ = "goals"
-    __table_args__ = {"schema": "economy_donation"}
+    __tablename__ = "economy_donation_goals"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(
@@ -332,7 +331,7 @@ class Goal(Base):
 
     start_date: Mapped[date] = mapped_column(
         Date,
-        server_default=func.current_date()
+        server_default=text("(CURRENT_DATE)")
     )
 
     end_date: Mapped[date | None] = mapped_column(
@@ -346,10 +345,11 @@ class Goal(Base):
     )
 
     status: Mapped[GoalStatus] = mapped_column(
-        postgresql.ENUM(
+        Enum(
             GoalStatus,
-            name="goalstatus",
-            schema="economy_donation"
+            native_enum=False,
+            create_constraint=True,
+            name="goalstatus"
         ),
         server_default=GoalStatus.UPCOMING
     )

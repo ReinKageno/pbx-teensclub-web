@@ -9,5 +9,4 @@ class UserRegisterForm(BaseModel):
     email: str
     username: str
     password: str
-    confirm_password: str
-    name: str
+    display_name: str

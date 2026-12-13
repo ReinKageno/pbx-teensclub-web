@@ -31,3 +31,4 @@ ISSUES.md
 Thumbs.db
 
 *.log
+/.run/

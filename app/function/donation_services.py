@@ -162,7 +162,7 @@ def update_goal_status() -> list:
 
         db.commit()
 
-        return update_upcoming + update_skipped + update_active
+        return [update_upcoming, update_skipped, update_active]
     except Exception:
         db.rollback()
         raise

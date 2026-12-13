@@ -5,10 +5,16 @@ from dotenv import load_dotenv
 from sqlalchemy import engine_from_config, pool
 
 from alembic import context
+from sqlalchemy.engine.url import make_url
 
 load_dotenv()
 
 DATABASE_URL = environ['DATABASE_URL']
+
+dialect = make_url(DATABASE_URL).get_backend_name()
+
+if dialect != "postgresql":
+    raise ValueError("Unsupported database: %s" % dialect)
 
 from app.models import Base
 

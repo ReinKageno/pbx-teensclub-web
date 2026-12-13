@@ -14,7 +14,7 @@ from sqlalchemy.dialects import postgresql
 
 revision: str = "39b6e770919c"
 down_revision: Union[str, Sequence[str], None] = "6edea6513b4f"
-branch_labels: Union[str, Sequence[str], None] = None
+branch_labels: Union[str, Sequence[str], None] = 'head'
 depends_on: Union[str, Sequence[str], None] = None
 
 
@@ -33,8 +33,33 @@ def upgrade() -> None:
         type_="foreignkey",
     )
 
+    op.drop_constraint(
+        "uq_server_user_user_id",
+        "user",
+        schema="server",
+        type_="unique",
+    )
+    op.drop_constraint(
+        "uq_server_user_id",
+        "user",
+        schema="server",
+        type_="unique",
+    )
+
     op.execute('ALTER TABLE server."user" SET SCHEMA identity')
     op.rename_table("user", "users", schema="identity")
+    op.create_unique_constraint(
+        "uq_user_uuid",
+        "users",
+        ["user_id"],
+        schema="identity",
+    )
+    op.create_unique_constraint(
+        "uq_user_id",
+        "users",
+        ["id"],
+        schema="identity",
+    )
     op.alter_column(
         "users",
         "user_id",
@@ -200,6 +225,18 @@ def downgrade() -> None:
         schema="economy_donation",
         type_="foreignkey",
     )
+    op.drop_constraint(
+        "uq_user_uuid",
+        "users",
+        schema="identity",
+        type_="unique",
+    )
+    op.drop_constraint(
+        "uq_user_id",
+        "users",
+        schema="identity",
+        type_="unique",
+    )
     op.alter_column(
         "donations",
         "issuer_user_id",
@@ -220,6 +257,18 @@ def downgrade() -> None:
     )
     op.execute('ALTER TABLE identity.users SET SCHEMA server')
     op.rename_table("users", "user", schema="server")
+    op.create_unique_constraint(
+        "uq_server_user_user_id",
+        "user",
+        ["user_id"],
+        schema="server",
+    )
+    op.create_unique_constraint(
+        "uq_server_user_id",
+        "user",
+        ["id"],
+        schema="server",
+    )
     op.create_foreign_key(
         "fk_donations_issuer_user_id_user",
         "donations",
@@ -256,3 +305,6 @@ def downgrade() -> None:
     op.execute(
         "ALTER TABLE notifications.notification_statuses SET SCHEMA server"
     )
+
+    for schema in ("auth", "authorization", "identity", "notifications"):
+        op.execute(sa.text(f'DROP SCHEMA IF EXISTS "{schema}"'))

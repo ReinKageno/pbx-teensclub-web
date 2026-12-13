@@ -11,10 +11,6 @@ class UserRequestRegister(BaseModel):
 class TransmitSession(BaseModel):
     session_id: str
 
-class UserLogMessageResponse(BaseModel):
-    message: str
-
-
 class AdminUserUpdate(BaseModel):
     """Fields an administrator may change on a user account."""
 

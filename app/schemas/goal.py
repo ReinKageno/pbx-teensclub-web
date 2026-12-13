@@ -1,7 +1,7 @@
 
 from datetime import date, datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from app.models.enums import GoalStatus
 
@@ -17,14 +17,13 @@ class GoalCreate(GoalBase):
     pass
 
 class GoalResponse(GoalBase):
-    GoalBase
     created_at: datetime
     status: GoalStatus
     id: int
 
-    model_config = {
-        "from_attributes": True
-    }
+    model_config = ConfigDict(
+        from_attributes=True,
+    )
 
 class GoalProgressResponse(GoalResponse):
     current_amount: int
