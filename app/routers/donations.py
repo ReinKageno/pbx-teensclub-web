@@ -49,13 +49,18 @@ async def create_donation(request: Request, user: Users | None = Depends(get_opt
             detail=exc.errors(include_url=False)
         ) from exc
 
+    if data.issuer:
+        issuer = repr(" ".join(data.issuer.split()))
+    else:
+        issuer = "Anonymous"
+
     if user is not None:
         if has_administration_access:
-            data.issuer = data.issuer or user.username
+            data.issuer = issuer or user.username
         else:
             data.issuer = user.username
     else:
-        data.issuer = data.issuer or "Anonymous"
+        data.issuer = issuer
 
     if has_administration_access and isinstance(data, AdminDonationCreate):
         donation_type = data.io or DonationIO.INCOME

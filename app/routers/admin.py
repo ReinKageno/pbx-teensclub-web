@@ -1,16 +1,17 @@
 from datetime import datetime, timezone
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import HTMLResponse
 from sqlalchemy import delete, or_, select, update
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, relationships
 
 from app import templates, logger
 from app.database.session import get_db
 from app.function import get_current_admin, goal_calculator, sum_total_donation, query_donations, sys_hash_password
 from app.function.donation_filter import TRANSACTION_PAGE_SIZE, filtered_donations, linked_issuer_donations, modified_by_usernames, monthly_income_expense_chart, order_donations
-from app.models import NotificationStatuses, Donation, Users, UserSession
+from app.models import NotificationStatuses, Donation, UserRoles, Users, UserSession
 from app.models.enums import GoalStatus, UserStatus
 from app.schemas.user import AdminUserUpdate
 from app.services.exceptions import AppError, ResourceUnderConstructionError
@@ -78,7 +79,7 @@ def dashboard(request: Request, user: Users = Depends(get_current_admin), db: Se
     )
 
 
-@router.get("/dashboard/donations", response_class=HTMLResponse, tags=['Dashboard'])
+@router.get("/donations", response_class=HTMLResponse, tags=['Dashboard'])
 def dashboard_donations(
     request: Request,
     q: str = Query(default="", max_length=300),
@@ -125,7 +126,7 @@ def dashboard_donations(
     )
 
 
-@router.get("/dashboard/donations/more", response_class=HTMLResponse, tags=['Dashboard'])
+@router.get("/donations/more", response_class=HTMLResponse, tags=['Dashboard'])
 def dashboard_donations_more(
     request: Request,
     offset: int = Query(default=50, ge=0),
@@ -159,7 +160,7 @@ def dashboard_donations_more(
     return response
 
 
-@router.get("/dashboard/goals", tags=['Dashboard'])
+@router.get("/goals", tags=['Dashboard'])
 def dashboard_goals(
     request: Request,
     user: Users = Depends(get_current_admin),
@@ -189,7 +190,7 @@ def dashboard_goals(
     )
 
 
-def _get_managed_user(user_uuid: str, db: Session) -> Users:
+def _get_managed_user(user_uuid: UUID, db: Session) -> Users:
     user = db.scalar(select(Users).where(Users.user_id == user_uuid))
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")
@@ -230,7 +231,7 @@ def users_page(
 
 @router.patch("/users/{user_uuid}", tags=["User"])
 def update_user(
-    user_uuid: str,
+    user_uuid: UUID,
     changes: AdminUserUpdate,
     admin: Users = Depends(get_current_admin),
     db: Session = Depends(get_db),
@@ -284,7 +285,7 @@ def update_user(
 
 @router.delete("/users/{user_uuid}", status_code=status.HTTP_204_NO_CONTENT, tags=["User"])
 def delete_user(
-    user_uuid: str,
+    user_uuid: UUID,
     admin: Users = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
@@ -302,21 +303,23 @@ def delete_user(
         ).values(last_modified_by_user_id=None))
         db.execute(delete(NotificationStatuses).where(NotificationStatuses.user_id == user.id))
         db.execute(delete(UserSession).where(UserSession.user_id == user.id))
+        db.execute(delete(UserRoles).where(UserRoles.user_id == user.user_id))
         db.delete(user)
         db.commit()
+        logger.info(f"{admin.username} deleted user {user_uuid}")
     except SQLAlchemyError:
         db.rollback()
-        logger.exception("Failed to delete user %s", user_uuid)
-        raise HTTPException(status_code=500, detail="Unable to delete user") from None
+        logger.exception(f"Failed to delete user {user_uuid} by {admin.username}")
+        raise AppError(detail="Unable to delete user") from None
 
 
 @router.get("/dashboard/report", tags=['Dashboard'])
-def page_community(request: Request):
+def page_report(request: Request):
     logger.info("'dashboard/report' page is unvailable")
     raise ResourceUnderConstructionError()
 
 
 @router.get("/dashboard/settings", tags=['Dashboard'])
-def page_community(request: Request):
+def page_settings(request: Request):
     logger.info("'dashboard/settings' page is unvailable")
     raise ResourceUnderConstructionError()

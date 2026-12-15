@@ -19,7 +19,7 @@
             </div>
             <span class="muted-copy">{{ total_donations }} results</span>
           </div>
-          <form class="donation-filters donation-query-form px-3" action="/admin/dashboard/donations" method="get">
+            <form class="donation-filters donation-query-form px-3" action="/admin/donations" method="get">
             <label class="filter-search" for="donation-query">Search or filter donations
               <input class="donation-filters" id="donation-query" type="search" name="q" value="{{ q }}" maxlength="300"
                 placeholder="Filter (e.g. #name: Alex #date: 2026-11-01 - 2026-11-13)" autocomplete="off">
@@ -33,7 +33,7 @@
 							</p>
             </label>
             <button class="filter-button" type="submit">Apply</button>
-            {% if q %}<a class="clear-filters" href="/admin/dashboard/donations">Clear</a>{% endif %}
+                {% if q %}<a class="clear-filters" href="/admin/donations">Clear</a>{% endif %}
             {% if filter_errors %}<p class="filter-error" role="alert">{{ filter_errors | join(" ") }}</p>{% endif %}
           </form>
 
@@ -171,7 +171,7 @@
       const params = new URLSearchParams(new FormData(filters));
       params.set('offset', donationRows.dataset.nextOffset);
       try {
-        const response = await fetch(`/admin/dashboard/donations/more?${params}`, {
+          const response = await fetch(`/admin/donations/more?${params}`, {
           headers: { 'X-Requested-With': 'fetch' },
         });
         if (!response.ok) throw new Error('Unable to load donations');

@@ -65,7 +65,7 @@ def update_session_activity(
 
     db_session.expires_at = min(
         now + timedelta(days=7),
-        db_session.max_expires_at,
+        to_utc(db_session.max_expires_at),
     )
     db_session.last_active_at = now
 

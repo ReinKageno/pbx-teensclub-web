@@ -429,7 +429,6 @@
     </main>
 
     <script>
-
         const form = document.getElementById("registerForm");
         const message = document.getElementById("message");
 
@@ -442,6 +441,20 @@
         const nextBtn = document.getElementById("nextBtn");
         const backBtn = document.getElementById("backBtn");
         const registerBtn = document.getElementById("registerBtn");
+
+        document.getElementById('username').addEventListener('input', function () {
+            const start = this.selectionStart;
+            const end = this.selectionEnd;
+            this.value = this.value.toLowerCase().replace(/\s/g, '_');
+            this.setSelectionRange(start, end);
+        });
+
+        document.getElementById('email').addEventListener('input', function () {
+            const start = this.selectionStart;
+            const end = this.selectionEnd;
+            this.value = this.value.toLowerCase().replace(/\s/g, '');
+            this.setSelectionRange(start, end);
+        });
 
 
         // Password visibility

@@ -4,7 +4,7 @@ from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 from sqlalchemy import delete, or_, select
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session
 from starlette.responses import JSONResponse
 
 from app import logger, templates
@@ -57,11 +57,13 @@ def login(request: Request, login_form: UserLoginForm, db: Session = Depends(get
             detail="Password cannot be empty"
         )
 
+    form_identity = login_form.identity.lower().replace(" ", "")
+
     user = db.scalar(
         select(Users)
         .where(or_(
-            Users.username == login_form.identity,
-            Users.email == login_form.identity,
+            Users.username == form_identity,
+            Users.email == form_identity,
         ))
     )
 
@@ -115,7 +117,7 @@ def page_login(request: Request, session = Depends(get_optional_session)):
     else:
         return templates.TemplateResponse(
             request=request,
-            name="login.html",
+            name="user/login.html",
         )
 
 
@@ -149,7 +151,7 @@ def logout(response: Response, request: Request, user_session: UserSession | Non
 def page_logout(request: Request, user = Depends(get_optional_session)):
     return templates.TemplateResponse(
         request=request,
-        name="logout.html",
+        name="user/logout.html",
         context={
             "logged_in": bool(user),
         },
@@ -174,8 +176,8 @@ def register(request: Request, usr: UserRegisterForm, session_id: str | None = C
 
     try:
         user = Users(
-            username=usr.username.lower(),
-            email=usr.email,
+            username=usr.username.lower().replace(" ", ""),
+            email=usr.email.lower().replace(" ", ""),
             password_hash=sys_hash_password(usr.password),
             display_name=usr.display_name
         )
@@ -228,7 +230,7 @@ def page_register(request: Request, user: Session = Depends(get_optional_session
 
     return templates.TemplateResponse(
         request=request,
-        name="register.html",
+        name="user/register.html",
     )
 
 

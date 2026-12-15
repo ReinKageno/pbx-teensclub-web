@@ -356,6 +356,13 @@
         const message = document.getElementById("message");
         const loginBtn = document.getElementById("loginBtn");
 
+        document.getElementById('identity').addEventListener('input', function () {
+            const start = this.selectionStart;
+            const end = this.selectionEnd;
+            this.value = this.value.toLowerCase().replace(/\s/g, '');
+            this.setSelectionRange(start, end);
+        });
+
         // Password visibility
         document.getElementById("togglePassword")
             .addEventListener("click", () => {
