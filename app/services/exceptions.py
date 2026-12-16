@@ -18,6 +18,10 @@ class AppError(Exception):
 
 # System
 
+class UnableToUpgradeAlembicError(AppError):
+    status_code = 500
+    default_detail = "Unable to upgrade database."
+
 class UnableToFetchIPAddressError(AppError):
     status_code = 502
     default_detail = "Unable to fetch an IP address."

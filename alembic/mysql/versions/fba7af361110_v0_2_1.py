@@ -7,8 +7,8 @@ Create Date: 2026-12-15 17:23:15.066516
 """
 from typing import Sequence, Union
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 from sqlalchemy.dialects import mysql
 
 # revision identifiers, used by Alembic.
@@ -27,25 +27,27 @@ def upgrade() -> None:
         'authorization_permissions',
         ['name'],
     )
-op.drop_index(op.f('name'), table_name='authorization_roles')
-op.create_unique_constraint(
-    op.f('uq_authorization_roles_name'),
-    'authorization_roles',
-    ['name'],
-)
-op.drop_constraint(
-    op.f('authorization_user_roles_ibfk_1'),
-    'authorization_user_roles',
-    type_='foreignkey',
-)
-op.create_foreign_key(
-    op.f('fk_authorization_user_roles_role_id_authorization_roles'),
-    'authorization_user_roles',
-    'authorization_roles',
-    ['role_id'],
-    ['id'],
-    ondelete='CASCADE',
-)
+
+
+    op.drop_index(op.f('name'), table_name='authorization_roles')
+    op.create_unique_constraint(
+        op.f('uq_authorization_roles_name'),
+        'authorization_roles',
+        ['name'],
+    )
+    op.drop_constraint(
+        op.f('authorization_user_roles_ibfk_1'),
+        'authorization_user_roles',
+        type_='foreignkey',
+    )
+    op.create_foreign_key(
+        op.f('fk_authorization_user_roles_role_id_authorization_roles'),
+        'authorization_user_roles',
+        'authorization_roles',
+        ['role_id'],
+        ['id'],
+        ondelete='CASCADE',
+    )
     op.drop_column('authorization_user_roles', 'parent_id')
     op.drop_index(op.f('email'), table_name='identity_users')
     op.drop_index(op.f('username'), table_name='identity_users')
@@ -54,12 +56,14 @@ op.create_foreign_key(
         'identity_users',
         ['email'],
     )
-op.create_unique_constraint(
-    op.f('uq_identity_users_username'),
-    'identity_users',
-    ['username'],
-)
-    # ### end Alembic commands ###
+    op.create_unique_constraint(
+        op.f('uq_identity_users_username'),
+        'identity_users',
+        ['username'],
+    )
+
+
+# ### end Alembic commands ###
 
 
 def downgrade() -> None:
@@ -70,39 +74,41 @@ def downgrade() -> None:
         'identity_users',
         type_='unique',
     )
-op.drop_constraint(
-    op.f('uq_identity_users_email'),
-    'identity_users',
-    type_='unique',
-)
+
+
+    op.drop_constraint(
+        op.f('uq_identity_users_email'),
+        'identity_users',
+        type_='unique',
+    )
     op.create_index(op.f('username'), 'identity_users', ['username'], unique=True)
     op.create_index(op.f('email'), 'identity_users', ['email'], unique=True)
     op.add_column(
         'authorization_user_roles',
         sa.Column('parent_id', mysql.INTEGER(), autoincrement=False, nullable=False),
     )
-op.drop_constraint(
-    op.f('fk_authorization_user_roles_role_id_authorization_roles'),
-    'authorization_user_roles',
-    type_='foreignkey',
-)
-op.create_foreign_key(
-    op.f('authorization_user_roles_ibfk_1'),
-    'authorization_user_roles',
-    'authorization_roles',
-    ['role_id'],
-    ['id'],
-)
-op.drop_constraint(
-    op.f('uq_authorization_roles_name'),
-    'authorization_roles',
-    type_='unique',
-)
-op.create_index(op.f('name'), 'authorization_roles', ['name'], unique=True)
-op.drop_constraint(
-    op.f('uq_authorization_permissions_name'),
-    'authorization_permissions',
-    type_='unique',
-)
+    op.drop_constraint(
+        op.f('fk_authorization_user_roles_role_id_authorization_roles'),
+        'authorization_user_roles',
+        type_='foreignkey',
+    )
+    op.create_foreign_key(
+        op.f('authorization_user_roles_ibfk_1'),
+        'authorization_user_roles',
+        'authorization_roles',
+        ['role_id'],
+        ['id'],
+    )
+    op.drop_constraint(
+        op.f('uq_authorization_roles_name'),
+        'authorization_roles',
+        type_='unique',
+    )
+    op.create_index(op.f('name'), 'authorization_roles', ['name'], unique=True)
+    op.drop_constraint(
+        op.f('uq_authorization_permissions_name'),
+        'authorization_permissions',
+        type_='unique',
+    )
     op.create_index(op.f('name'), 'authorization_permissions', ['name'], unique=True)
-    # ### end Alembic commands ###
+# ### end Alembic commands ###

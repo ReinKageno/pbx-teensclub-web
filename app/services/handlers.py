@@ -3,7 +3,8 @@ import logging.handlers
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, HTMLResponse
+from fastapi.responses import JSONResponse
+from starlette.templating import Jinja2Templates
 
 from app.services.exceptions import (
     AppError,
@@ -11,36 +12,44 @@ from app.services.exceptions import (
     ResourceUnderConstructionError,
 )
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("app")
 
 
 def configure_logging(debug: bool = False) -> None:
-    Path("logs").mkdir(parents=True, exist_ok=True)
+    log_directory = Path(__file__).resolve().parents[2] / "logs"
+    log_directory.mkdir(parents=True, exist_ok=True)
+    log_file = (log_directory / "app.log").resolve()
 
     level = logging.DEBUG if debug else logging.INFO
     logger.setLevel(level)
 
-    handler = logging.handlers.RotatingFileHandler(
-        filename="logs/app.log",
-        encoding="utf-8",
-        maxBytes=1024 * 1024 * 10,
-        backupCount=5,
-    )
+    if not any(
+        isinstance(handler, logging.handlers.RotatingFileHandler)
+        and Path(handler.baseFilename) == log_file
+        for handler in logger.handlers
+    ):
+        handler = logging.handlers.RotatingFileHandler(
+            filename=log_file,
+            encoding="utf-8",
+            maxBytes=1024 * 1024 * 10,
+            backupCount=5,
+        )
 
-    formatter = logging.Formatter(
-        "[{asctime}] [{levelname}] {module}: {message}",
-        datefmt="%Y-%m-%d %H:%M:%S",
-        style="{",
-    )
-    handler.setFormatter(formatter)
-
-    if logger.handlers:
+        formatter = logging.Formatter(
+            "[{asctime}] [{levelname}] {module}: {message}",
+            datefmt="%Y-%m-%d %H:%M:%S",
+            style="{",
+        )
+        handler.setFormatter(formatter)
         logger.addHandler(handler)
+
     logger.propagate = False
 
 
-def register_exception_handlers(app: FastAPI) -> None:
-
+def register_exception_handlers(
+    app: FastAPI,
+    templates: Jinja2Templates,
+) -> None:
     @app.exception_handler(AppError)
     async def app_error_handler(
         _: Request,
@@ -54,61 +63,25 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(ResourceUnderConstructionError)
     async def app_error_501_handler(
-        _: Request,
+        request: Request,
         exc: ResourceUnderConstructionError,
-    ) -> HTMLResponse:
-        return HTMLResponse(
-            content=f"""
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TeensClub - Home</title>
-  <link rel="stylesheet" href="/static/css/default.css">
-  <link rel="stylesheet" href="/static/css/addition.css">
-  <script src="/static/js/script.js"></script>
-</head>
-<body>
-  <main class="container">
-    <div class="error-page d-flex justify-content-center flex-column">
-      <h1>Oops, something is wrong!</h1>
-      <h4>ErrCode: {exc.status_code} &mdash; {exc.msg}.</h4>
-    </div>
-  </main>
-</body>
-</html>
-""",
+    ):
+        return templates.TemplateResponse(
+            request=request,
+            name="handlers/basic_handler.html",
+            context={"exc": exc},
             status_code=exc.status_code
         )
 
 
     @app.exception_handler(ResourceNotFoundError)
     async def app_error_404_handler(
-        _: Request,
+        request: Request,
         exc: ResourceNotFoundError,
-    ) -> HTMLResponse:
-        return HTMLResponse(
-            content=f"""
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TeensClub - Home</title>
-  <link rel="stylesheet" href="/static/css/default.css">
-  <link rel="stylesheet" href="/static/css/addition.css">
-  <script src="/static/js/script.js"></script>
-</head>
-<body>
-  <main class="container">
-    <div class="error-page d-flex justify-content-center flex-column">
-      <h1>Oops, something is wrong!</h1>
-      <h4>ErrCode: {exc.status_code} &mdash; {exc.msg}.</h4>
-    </div>
-  </main>
-</body>
-</html>
-""",
+    ):
+        return templates.TemplateResponse(
+            request=request,
+            name="handlers/basic_handler.html",
+            context={"exc": exc},
             status_code=exc.status_code
         )

@@ -64,7 +64,7 @@ def admin_dashboard(
     modified_by_registered_users = set()
     total_incomes = total_expenses = balance = -1
     try:
-        _linked_issuer_donations = linked_issuer_donations(donations)
+        _linked_issuer_donations = linked_issuer_donations(donations[:TRANSACTION_PAGE_SIZE])
         _modified_by_usernames, modified_by_registered_users = modified_by_usernames(db, donations)
 
         total_incomes, total_expenses, balance = sum_total_donation(db)
@@ -87,9 +87,9 @@ def admin_dashboard(
         context={
             "summary": summary,
             "donations": donations,
-            "modified_by_usernames": modified_by_usernames,
+            "modified_by_usernames": _modified_by_usernames,
             "modified_by_registered_users": modified_by_registered_users,
-            "linked_issuer_donations": linked_issuer_donations,
+            "linked_issuer_donations": _linked_issuer_donations,
             "donations_error": donations_error,
             "current_user": {"display_name": user.username, "role": "Administrator"},
             "chart_data": chart_data,
@@ -117,7 +117,7 @@ def dashboard_donations(
             .all()
         )
         _modified_by_usernames, modified_by_registered_users = modified_by_usernames(db, donations)
-        _linked_issuer_donations = linked_issuer_donations(donations)
+        _linked_issuer_donations = linked_issuer_donations(donations[:TRANSACTION_PAGE_SIZE])
     except DonationProcessingError:
         logger.exception("Failed to process dashboard donations.")
         donations = []
@@ -130,9 +130,9 @@ def dashboard_donations(
 
     context = {
         "donations": donations,
-        "modified_by_usernames": modified_by_usernames,
+        "modified_by_usernames": _modified_by_usernames,
         "modified_by_registered_users": modified_by_registered_users,
-        "linked_issuer_donations": linked_issuer_donations,
+        "linked_issuer_donations": _linked_issuer_donations,
         "total_donations": total_donations,
         "has_more_donations": total_donations > len(donations),
         "donations_error": donations_error,
@@ -172,7 +172,7 @@ def dashboard_donations_more(
         name="dashboard/_dashboard_admin.donation_rows.html",
         context={
             "donations": donations[:TRANSACTION_PAGE_SIZE],
-            "modified_by_usernames": modified_by_usernames,
+            "modified_by_usernames": _modified_by_usernames,
             "modified_by_registered_users": modified_by_registered_users,
             "linked_issuer_donation": linked_issuer_donations(donations[:TRANSACTION_PAGE_SIZE]),
         },

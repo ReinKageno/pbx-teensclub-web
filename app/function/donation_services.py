@@ -197,20 +197,11 @@ def goal_calculator(
     goal_id: int | None = None,
     limit: int | None = None,
 ) -> list:
-    """Calculate milestone progress by passing one fund total through its date chain.
-
-    Exact date-range duplicates are chained by creation order. Consecutive
-    inclusive date ranges are chained when the prior end date is the day before
-    the next start date. A gap intentionally starts a new fund chain.
-    """
     all_goals = db.scalars(
         select(Goal).order_by(Goal.start_date, Goal.created_at, Goal.id)
     ).all()
     goals_by_id = {goal.id: goal for goal in all_goals}
 
-    # Build one predecessor link per milestone. Duplicate periods take priority;
-    # otherwise a milestone can follow one whose inclusive date range ends the
-    # day before it starts.
     previous_goal: dict[int, int] = {}
     last_by_dates: dict[tuple[date, date | None], Goal] = {}
     ending_on: dict[date, list[Goal]] = {}

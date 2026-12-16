@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta content="width=device-width, initial-scale=1.0" name="viewport">
+        <title>TCError</title>
+        <link href="/static/css/default.css" rel="stylesheet">
+        <link href="/static/css/addition.css" rel="stylesheet">
+        <script src="/static/js/script.js"></script>
+
+        <style>
+            .back-button {
+                width: 100%;
+                max-width: 256px;
+                position: relative;
+                margin-top: 18px;
+                color: #7c520b;
+                background-color: #ffedd5;
+                align-self: center;
+                border: solid 2px #efd7ad;
+                border-radius: 5px;
+                padding: 8px 16px;
+                overflow: hidden;
+                cursor: pointer;
+                z-index: 1;
+                transition: transform 0.4s ease;
+            }
+
+            .back-button::before {
+                content: "";
+                position: absolute;
+                inset: 0;
+                background-color: #efd7ad;
+                transform: translate(-100%);
+                transition: transform 0.4s ease;
+                z-index: -1;
+            }
+
+            .back-button:hover {
+                color: #7c520b;
+                transform: translateY(-4px);
+            }
+
+            .back-button:hover::before {
+                transform: translate(0);
+            }
+        </style>
+    </head>
+    <body>
+        <main class="container">
+            <div class="error-page d-flex justify-content-center flex-column">
+                <h1>Oops, something is wrong!</h1>
+                <h4>ErrCode: {{ exc.status_code }} &mdash; {{ exc.msg }}.</h4>
+                <button class="back-button" onclick="window.history.back()">Go Back</button>
+            </div>
+        </main>
+        <script>
+            if (window.history.length > 1) {
+                document.getElementById('backBtn').style.display = 'inline-block';
+            }
+        </script>
+    </body>
+</html>
