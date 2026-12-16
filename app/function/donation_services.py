@@ -1,14 +1,15 @@
 
-from datetime import date, datetime, timedelta
 import asyncio
+from datetime import date, datetime, timedelta
 
 from fastapi import Depends
 from sqlalchemy import func, select, case, or_
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal, get_db
-from app.models.enums import GoalStatus, DonationStatus, DonationIO
 from app.models import Donation, Goal
+from app.models.enums import GoalStatus, DonationStatus, DonationIO
+from app.services import AppError
 from app.services.exceptions import ResourceNotFoundError
 
 
@@ -163,7 +164,7 @@ def update_goal_status() -> list:
         db.commit()
 
         return [update_upcoming, update_skipped, update_active]
-    except Exception:
+    except AppError:
         db.rollback()
         raise
 
@@ -241,7 +242,6 @@ def goal_calculator(
         if limit is not None:
             requested_goals = requested_goals[:limit]
 
-    today = date.today()
     income_cache: dict[tuple[date, date], int] = {}
     result = []
 
@@ -258,22 +258,27 @@ def goal_calculator(
         oldest_goal = chain[-1]
         range_start = oldest_goal.start_date
         range_end = goal.end_date # min(goal.end_date or today, today) to exclude future income.
-        cache_key = (range_start, range_end)
+        chain_income = 0
 
-        if range_end < range_start:
-            chain_income = 0
-        elif cache_key not in income_cache:
-            income_cache[cache_key] = db.scalar(
-                select(func.coalesce(func.sum(Donation.amount), 0)).where(
-                    Donation.io == DonationIO.INCOME,
-                    Donation.status == DonationStatus.CONFIRMED,
-                    func.date(Donation.created_at) >= range_start,
-                    func.date(Donation.created_at) <= range_end,
+        if range_end:
+            cache_key: tuple[date, date] = (range_start, range_end)
+
+            if range_end < range_start:
+                chain_income = 0
+            elif cache_key not in income_cache:
+                income_cache[cache_key] = (
+                    db.scalar(
+                        select(func.coalesce(func.sum(Donation.amount), 0)).where(
+                            Donation.io == DonationIO.INCOME,
+                            Donation.status == DonationStatus.CONFIRMED,
+                            func.date(Donation.created_at) >= range_start,
+                            func.date(Donation.created_at) <= range_end,
+                        ),
+                    ) or 0
                 )
-            ) or 0
-            chain_income = income_cache[cache_key]
-        else:
-            chain_income = income_cache[cache_key]
+                chain_income = income_cache[cache_key]
+            else:
+                chain_income = income_cache[cache_key]
 
         already_allocated = sum(prior.target_amount for prior in chain[1:])
         current_amount = min(

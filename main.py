@@ -1,19 +1,19 @@
 import argparse
-import os
 import asyncio
+import os
+import urllib.request
 from contextlib import asynccontextmanager
 
+import uvicorn
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
-import urllib.request
-import uvicorn
 
 from app import templates, logger
 from app.function.donation_services import schedule_update_goal
 from app.function.frontend import rupiah
-from app.services.handlers import register_exception_handlers, configure_logging
 from app.routers import admin, application, goal, pages, donations, users
-
+from app.services.exceptions import UnableToFetchIPAddressError
+from app.services.handlers import register_exception_handlers, configure_logging
 
 parser = argparse.ArgumentParser(description="KTeens Club Application")
 parser.add_argument("-d", "--debug", action="store_true", help="Run in debug mode")
@@ -69,7 +69,6 @@ app.mount(
 
 if __name__ == "__main__":
     port = int(os.environ.get("SERVER_PORT", 8000))
-    # noinspection broad-exception
     try:
         public_ip = urllib.request.urlopen("https://api.ipify.org").read().decode(
             "utf8",
@@ -78,7 +77,7 @@ if __name__ == "__main__":
         print(f"Connect to your API at: http://{public_ip}:{port}")
         # noinspection HttpUrlsUsage
         logger.info(f"Connect to your API at: http://{public_ip}:{port}")
-    except Exception:
+    except UnableToFetchIPAddressError:
         print("Could not fetch public IP.")
         logger.exception("Could not fetch public IP.")
         

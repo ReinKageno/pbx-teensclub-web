@@ -1,5 +1,5 @@
-from datetime import date, datetime
 import uuid
+from datetime import date, datetime
 
 from sqlalchemy import (
     CheckConstraint,
@@ -14,11 +14,17 @@ from sqlalchemy import (
     text,
     Enum,
     Identity,
-    Uuid, Column, MetaData,
+    Uuid, MetaData,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-from app.models.enums import GoalStatus, NotifyLevel, DonationStatus, DonationIO, UserStatus
+from app.models.enums import (
+    GoalStatus,
+    NotifyLevel,
+    DonationStatus,
+    DonationIO,
+    UserStatus,
+)
 
 convention = {
     "ix": "ix_%(column_0_label)s",

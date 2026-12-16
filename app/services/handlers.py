@@ -1,20 +1,27 @@
 import logging
 import logging.handlers
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, HTMLResponse
 
-from app.services.exceptions import AppError, ResourceNotFoundError, ResourceUnderConstructionError
+from app.services.exceptions import (
+    AppError,
+    ResourceNotFoundError,
+    ResourceUnderConstructionError,
+)
 
 logger = logging.getLogger(__name__)
 
 
 def configure_logging(debug: bool = False) -> None:
+    Path("logs").mkdir(parents=True, exist_ok=True)
+
     level = logging.DEBUG if debug else logging.INFO
     logger.setLevel(level)
 
     handler = logging.handlers.RotatingFileHandler(
-        filename="app/logs/app.log",
+        filename="logs/app.log",
         encoding="utf-8",
         maxBytes=1024 * 1024 * 10,
         backupCount=5,
@@ -102,5 +109,6 @@ def register_exception_handlers(app: FastAPI) -> None:
   </main>
 </body>
 </html>
-"""
+""",
+            status_code=exc.status_code
         )

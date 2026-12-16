@@ -32,7 +32,6 @@ from app.models.enums import UserStatus
 from app.schemas.notification import NotificationSchema, NotificationStatusSchema
 from app.services.exceptions import ResourceUnderConstructionError
 
-
 router_user = APIRouter(
     tags=["User"],
 )
@@ -235,17 +234,18 @@ def page_register(request: Request, user: Session = Depends(get_optional_session
 
 
 @router_user.get("/profile/{user_uuid}")
-def get_user_profile(user_uuid: str, session_id: str | None = Cookie(default=None), db: Session = Depends(get_db)):
+def get_user_profile(user_uuid: str):
     """Current user information."""
 
     # Not yet implemented
 
+    _ = user_uuid
     logger.info("Is not implemented service: 'user_profile'")
     return RedirectResponse(url="/not-found", status_code=404)
 
 
 @router_user.get("/api/notification-read/all", response_model=List[NotificationSchema])
-def read_all_notifications(db: Session = Depends(get_db), _: Users = Depends(get_current_admin)):
+def read_all_notifications(_: Users = Depends(get_current_admin)):
     """Read all notification container from database."""
 
     return RedirectResponse(url="/not-found", status_code=404)
@@ -255,7 +255,7 @@ def read_all_notifications(db: Session = Depends(get_db), _: Users = Depends(get
 
 
 @router_notification.get("/get", response_model=List[NotificationSchema])
-def read_notification(user: Users = Depends(get_current_user), db: Session = Depends(get_db)):
+def read_notification():
     """Read all notification from database. Login required."""
 
     logger.info("Is not implemented service: 'read_notification'")

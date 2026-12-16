@@ -1,4 +1,3 @@
-
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -16,17 +15,26 @@ from app.function.user_services import (
 )
 from app.models import Donation, Users
 from app.models.enums import DonationIO, DonationStatus
-from app.schemas.donation import AdminDonationCreate, DonationResponse, DonationUpdate, UserDonationCreate
-
+from app.schemas.donation import (
+    AdminDonationCreate,
+    DonationResponse,
+    DonationUpdate,
+    UserDonationCreate,
+)
 
 router = APIRouter(
     prefix="/donation",
     tags=["Transaction", "Donation"],
 )
 
+
 # Register a donation request
 @router.post("/new", response_model=DonationResponse)
-async def create_donation(request: Request, user: Users | None = Depends(get_optional_user), db: Session = Depends(get_db)):
+async def create_donation(
+    request: Request,
+    user: Users | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
     has_administration_access = (
         user is not None
         and user_has_permission(user, "administration.access", db)
@@ -46,7 +54,7 @@ async def create_donation(request: Request, user: Users | None = Depends(get_opt
     except ValidationError as exc:
         raise HTTPException(
             status_code=422,
-            detail=exc.errors(include_url=False)
+            detail=exc.errors(include_url=False),
         ) from exc
 
     if data.issuer:
@@ -81,7 +89,7 @@ async def create_donation(request: Request, user: Users | None = Depends(get_opt
         issuer_user_id=(
             user.user_id
             if user is not None and (
-                not has_administration_access or data.issuer == user.username
+                    not has_administration_access or data.issuer == user.username
             )
             else None
         ),
@@ -107,6 +115,7 @@ async def create_donation(request: Request, user: Users | None = Depends(get_opt
 
     return db_donation
 
+
 # Donation form
 @router.get("/new", response_class=HTMLResponse)
 def new_donation_page(
@@ -130,6 +139,7 @@ def new_donation_page(
         },
     )
 
+
 @router.patch("/{donation_id}", response_model=DonationResponse)
 def donation_edit(
     donation_id: int,
@@ -143,10 +153,14 @@ def donation_edit(
 
     updates = changes.model_dump(exclude_unset=True, exclude_none=True)
     if not updates:
-        raise HTTPException(status_code=422, detail="Provide at least one field to update")
+        raise HTTPException(
+            status_code=422,
+            detail="Provide at least one field to update",
+        )
 
     new_issuer = updates.get("issuer")
-    if new_issuer is not None and new_issuer != donation.issuer and donation.issuer_user_id:
+    if (new_issuer is not None and new_issuer != donation.issuer and
+            donation.issuer_user_id):
         raise HTTPException(
             status_code=409,
             detail="The issuer belongs to a user account and cannot be changed.",
@@ -165,12 +179,16 @@ def donation_edit(
     except SQLAlchemyError:
         db.rollback()
         logger.exception("Failed to update donation %s", donation_id)
-        raise HTTPException(status_code=500, detail="Unable to update donation") from None
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to update donation",
+        ) from None
 
     return donation
 
+
 # Public recent donation
-@router.get("/recent", response_model=list[DonationResponse]|DonationResponse)
+@router.get("/recent", response_model=list[DonationResponse] | DonationResponse)
 def donation_recent(
     page: int = Query(default=1, ge=1, le=10),
     db: Session = Depends(get_db),
@@ -190,13 +208,14 @@ def donation_recent(
     if not donations:
         raise HTTPException(
             status_code=404,
-            detail="No donations found"
+            detail="No donations found",
         )
 
     return donations
 
 
-@router.get("/recent/data") # Public recent donation
+# Public recent donation
+@router.get("/recent/data")
 def donation_recent_data(inx: int, request: Request, db: Session = Depends(get_db)):
     donations = (
         db.query(Donation)

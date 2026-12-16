@@ -1,4 +1,3 @@
-
 class AppError(Exception):
     """Base class for expected application errors."""
 
@@ -6,7 +5,8 @@ class AppError(Exception):
     default_detail = "An application error occurred."
     default_msg = "Internal server error"
 
-    def __init__(self,
+    def __init__(
+        self,
         detail: str | None = None,
         msg: str | None = None,
     ):
@@ -16,17 +16,26 @@ class AppError(Exception):
         super().__init__(self.detail, self.msg)
 
 
+# System
+
+class UnableToFetchIPAddressError(AppError):
+    status_code = 502
+    default_detail = "Unable to fetch an IP address."
+    default_msg = "Unable to fetch an IP address."
+
+
 # Resources
 
 class ResourceNotFoundError(AppError):
     status_code = 404
     default_detail = "The requested resource was not found."
     default_msg = "Not Found"
-    
+
 
 class ResourceAlreadyExistsError(AppError):
     status_code = 409
     default_detail = "The resource already exists."
+
 
 class ResourceUnderConstructionError(AppError):
     status_code = 501
@@ -68,3 +77,11 @@ class TransactionCancelledError(InvalidStateTransitionError):
 
 class GoalAlreadyEndedError(InvalidStateTransitionError):
     default_detail = "This operation is not allowed because the goal has ended."
+
+
+# Bad server process
+
+class DonationProcessingError(AppError):
+    status_code = 500
+    default_detail = "Donation processing failed."
+    pass

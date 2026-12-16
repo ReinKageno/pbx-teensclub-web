@@ -11,17 +11,20 @@ from app.function.donation_services import goal_calculator
 from app.models import Goal, Users
 from app.schemas.goal import GoalCreate, GoalProgressResponse, GoalResponse
 
-
 logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/goal",
-    tags=["Donation"]
+    tags=["Donation"],
 )
 
 
 @router.post("/new", response_model=GoalResponse)
-def create_goal(goal: GoalCreate, db: Session = Depends(get_db), _: Users = Depends(get_current_admin)):
+def create_goal(
+    goal: GoalCreate,
+    db: Session = Depends(get_db),
+    _: Users = Depends(get_current_admin),
+):
     db_goal = Goal(
         name=goal.name,
         description=goal.description,
@@ -58,7 +61,7 @@ def goal_list(
     if not goals:
         raise HTTPException(
             status_code=404,
-            detail="No goals found"
+            detail="No goals found",
         )
 
     return goals

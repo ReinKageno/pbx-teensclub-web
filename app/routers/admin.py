@@ -9,12 +9,29 @@ from sqlalchemy.orm import Session
 
 from app import templates, logger
 from app.database.session import get_db
-from app.function import get_current_admin, goal_calculator, sum_total_donation, query_donations, sys_hash_password
-from app.function.donation_filter import TRANSACTION_PAGE_SIZE, filtered_donations, linked_issuer_donations, modified_by_usernames, monthly_income_expense_chart, order_donations
+from app.function import (
+    get_current_admin,
+    goal_calculator,
+    sum_total_donation,
+    query_donations,
+    sys_hash_password,
+)
+from app.function.donation_filter import (
+    TRANSACTION_PAGE_SIZE,
+    filtered_donations,
+    linked_issuer_donations,
+    modified_by_usernames,
+    monthly_income_expense_chart,
+    order_donations,
+)
 from app.models import NotificationStatuses, Donation, UserRoles, Users, UserSession
 from app.models.enums import GoalStatus, UserStatus
 from app.schemas.user import AdminUserUpdate
-from app.services.exceptions import AppError, ResourceUnderConstructionError
+from app.services.exceptions import (
+    AppError,
+    ResourceUnderConstructionError,
+    DonationProcessingError,
+)
 
 router = APIRouter(
     prefix="/admin",
@@ -45,24 +62,24 @@ def admin_dashboard(
 
     _modified_by_usernames = {}
     modified_by_registered_users = set()
+    total_incomes = total_expenses = balance = -1
     try:
         _linked_issuer_donations = linked_issuer_donations(donations)
         _modified_by_usernames, modified_by_registered_users = modified_by_usernames(db, donations)
 
         total_incomes, total_expenses, balance = sum_total_donation(db)
 
+    except AppError:
+        logger.exception("Failed to fetch total amount of donations.")
+        _linked_issuer_donations = set()
+
+    finally:
         summary = {
             "total_income": total_incomes,
             "total_expenses": total_expenses,
             "balance": balance,
             "confirmed_donations": None,
         }
-
-    except AppError:
-        logger.exception("Failed to fetch total amount of donations.")
-        _linked_issuer_donations = set()
-        total_incomes = total_expenses = balance = -1
-        summary = {}
 
     return templates.TemplateResponse(
         request=request,
@@ -101,7 +118,7 @@ def dashboard_donations(
         )
         _modified_by_usernames, modified_by_registered_users = modified_by_usernames(db, donations)
         _linked_issuer_donations = linked_issuer_donations(donations)
-    except Exception:
+    except DonationProcessingError:
         logger.exception("Failed to process dashboard donations.")
         donations = []
         _modified_by_usernames = {}
@@ -318,12 +335,12 @@ def delete_user(
 
 
 @router.get("/dashboard/reports", tags=['Dashboard'])
-def dashboard_reports(request: Request):
+def dashboard_reports(_: Request):
     logger.info("'dashboard/report' page is unvailable")
     raise ResourceUnderConstructionError()
 
 
 @router.get("/settings", tags=['Dashboard'])
-def admin_settings(request: Request):
+def admin_settings(_: Request):
     logger.info("'dashboard/settings' page is unvailable")
     raise ResourceUnderConstructionError()
