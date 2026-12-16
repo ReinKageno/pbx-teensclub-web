@@ -120,7 +120,7 @@ def new_donation_page(
     )
     return templates.TemplateResponse(
         request=request,
-        name="donation/new.html",
+        name="donation/donation_new.html",
         context={
             "user": user,
             "is_logged_in": user is not None,
@@ -131,7 +131,7 @@ def new_donation_page(
     )
 
 @router.patch("/{donation_id}", response_model=DonationResponse)
-def edit_donation(
+def donation_edit(
     donation_id: int,
     changes: DonationUpdate,
     user: Users = Depends(get_current_admin),
@@ -171,7 +171,7 @@ def edit_donation(
 
 # Public recent donation
 @router.get("/recent", response_model=list[DonationResponse]|DonationResponse)
-def get_donation(
+def donation_recent(
     page: int = Query(default=1, ge=1, le=10),
     db: Session = Depends(get_db),
 ):
@@ -197,7 +197,7 @@ def get_donation(
 
 
 @router.get("/recent/data") # Public recent donation
-def get_recent(inx: int, request: Request, db: Session = Depends(get_db)):
+def donation_recent_data(inx: int, request: Request, db: Session = Depends(get_db)):
     donations = (
         db.query(Donation)
         .filter(
@@ -216,7 +216,7 @@ def get_recent(inx: int, request: Request, db: Session = Depends(get_db)):
 
     return templates.TemplateResponse(
         request=request,
-        name="donation/recent.html",
+        name="donation/donation_recent.html",
         context={
             "donations": donations,
         },

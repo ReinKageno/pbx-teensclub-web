@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!--suppress CssUnusedSymbol -->
 <html lang="en">
 
 <head>
@@ -32,7 +33,7 @@
                     #f3bb0b 20px,
                     #111111 20px,
                     #111111 40px);
-            background-size: 56.57px 56.57px;
+            background-size: 57px 57px;
             /* 40px * sqrt(2) */
             animation: slide-stripes 2s linear infinite;
             align-self: flex-start;
@@ -44,7 +45,6 @@
             -webkit-user-select: none;
             user-select: none;
             -webkit-user-drag: none;
-            user-drag: none;
         }
 
         .experimental-warning * {
@@ -53,10 +53,7 @@
 
         .experimental-message {
             background-color: #facc15;
-            padding-right: 16px;
-            padding-left: 16px;
-            padding-top: 8px;
-            padding-bottom: 8px;
+            padding: 8px 16px;
             border-bottom-left-radius: 8px;
             border-bottom-right-radius: 8px;
             width: max-content;
@@ -74,7 +71,7 @@
             }
 
             100% {
-                background-position: 56.57px 0;
+                background-position: 57px 0;
             }
         }
     </style>
@@ -429,7 +426,6 @@
     </main>
 
     <script>
-
         const form = document.getElementById("registerForm");
         const message = document.getElementById("message");
 
@@ -442,6 +438,20 @@
         const nextBtn = document.getElementById("nextBtn");
         const backBtn = document.getElementById("backBtn");
         const registerBtn = document.getElementById("registerBtn");
+
+        document.getElementById('username').addEventListener('input', function () {
+            const start = this.selectionStart;
+            const end = this.selectionEnd;
+            this.value = this.value.toLowerCase().replace(/\s/g, '_');
+            this.setSelectionRange(start, end);
+        });
+
+        document.getElementById('email').addEventListener('input', function () {
+            const start = this.selectionStart;
+            const end = this.selectionEnd;
+            this.value = this.value.toLowerCase().replace(/\s/g, '');
+            this.setSelectionRange(start, end);
+        });
 
 
         // Password visibility
@@ -539,9 +549,9 @@
                 const data = await response.json();
 
                 if (!response.ok) {
-                    throw new Error(
-                        data.detail || "Registration failed."
-                    );
+                    const err_detail = data.detail || "Register failed.";
+                    // noinspection ExceptionCaughtLocallyJS
+                    throw new Error(err_detail);
                 }
 
                 window.location.href = data.redirect_url;

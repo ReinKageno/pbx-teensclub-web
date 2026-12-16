@@ -1,4 +1,4 @@
-{% extends "dashboard/base.html" %}
+{% extends "dashboard/dashboard_admin.base.html" %}
 {% block title %}Admin Dashboard | Community Fund{% endblock %}
 {% block dashboard_nav_class %}active{% endblock %}
 {% block dashboard_nav_current %}aria-current="page"{% endblock %}
@@ -115,9 +115,9 @@
           aria-label="{{ item.label }}: income {{ item.income | rupiah }}, expenses {{ item.expense | rupiah }}">
           <div class="bars">
             <span class="bar income-bar" title="Income: {{ item.income | rupiah }}"
-              style="height: {{ item.income_percent | default(0) }}%"><span class="sr-only">Income</span></span>
+                  style="height: {{ item.income_percent | default(0) }}%;"><span class="sr-only">Income</span></span>
             <span class="bar expense-bar" title="Expenses: {{ item.expense | rupiah }}"
-              style="height: {{ item.expense_percent | default(0) }}%"><span class="sr-only">Expenses</span></span>
+                  style="height: {{ item.expense_percent | default(0) }}%;"><span class="sr-only">Expenses</span></span>
           </div>
           <span class="bar-label">{{ item.label }}</span>
         </div>
@@ -363,7 +363,7 @@
       <dd data-detail="modified-by"></dd>
     </div>
   </dl>
-  {% include "dashboard/_donation_edit_form.html" %}
+    {% include "dashboard/_dashboard_admin.donation_edit_form.html" %}
 </dialog>
 {% endblock %}
 {% block scripts %}

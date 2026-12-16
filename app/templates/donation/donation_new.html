@@ -13,7 +13,8 @@
     <div class="donation-layout">
       <section class="donation-intro" aria-labelledby="page-title">
        <div class="sub-menu-header">
-         <a class="back-button" href="/" aria-label="Kembali ke halaman utama"><span aria-hidden="true">←</span> Kembali</a>
+           <a class="back-button" href="/static" aria-label="Kembali ke halaman utama"><span aria-hidden="true">←</span>
+               Kembali</a>
        </div>
         <span class="brand-mark" aria-hidden="true"><img src="/static/assets/img/logo-pbx.png" alt="" class="mark-logo"></span>
         <p class="eyebrow">Teens Club · Community</p>
@@ -34,8 +35,10 @@
             <label class="field-label" for="donor-name">Nama</label>
             {% if has_administration_access %}
             <div class="admin-name-default" id="admin-name-default">
+                <!--suppress XmlDuplicatedId -->
               <input class="form-control name-readonly color-muted" id="donor-name" type="text" value="{{ user.username }}" readonly aria-describedby="name-help">
               <input type="hidden" id="admin-default-issuer" name="issuer" value="{{ user.username }}">
+                <!--suppress XmlDuplicatedId -->
               <small class="field-help" id="name-help">Nama transaksi menggunakan username admin.</small>
             </div>
             <label class="alternate-name-toggle" for="use-alternate-name">
@@ -43,15 +46,20 @@
               <span>Atas namakan dengan nama lain</span>
             </label>
             <div class="alternate-name-field" id="alternate-name-field" hidden>
+                <!--suppress HtmlFormInputWithoutLabel -->
               <input class="form-control" id="alternate-name" name="issuer" type="text" maxlength="40" autocomplete="name" placeholder="Masukkan nama lain" disabled>
               <small class="field-help">Nama ini akan dicatat sebagai issuer transaksi.</small>
             </div>
             {% elif is_logged_in %}
+              <!--suppress XmlDuplicatedId -->
             <input class="form-control name-readonly color-muted" id="donor-name" type="text" value="{{ user.display_name }}" autocomplete="display_name" disabled aria-describedby="name-help">
             <input type="hidden" name="issuer" value="{{ user.display_name }}">
+              <!--suppress XmlDuplicatedId -->
             <small class="field-help" id="name-help">Nama mengikuti nama tampilan akunmu.</small>
             {% else %}
+              <!--suppress XmlDuplicatedId -->
             <input class="form-control" id="donor-name" name="issuer" type="text" maxlength="50" autocomplete="name" placeholder="Nama tampilan (opsional)" aria-describedby="name-help">
+              <!--suppress XmlDuplicatedId -->
             <small class="field-help" id="name-help">Kosongkan nama untuk berdonasi secara anonim.</small>
             {% endif %}
           </div>

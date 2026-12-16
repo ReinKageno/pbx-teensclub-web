@@ -38,7 +38,10 @@ def create_goal(goal: GoalCreate, db: Session = Depends(get_db), _: Users = Depe
 
 
 @router.get("", response_model=list[GoalProgressResponse] | GoalProgressResponse)
-def get_goals(commons: Annotated[dict, Depends(common_id_limit_parameters)], db: Session = Depends(get_db)):
+def goal_list(
+    commons: Annotated[dict, Depends(common_id_limit_parameters)],
+    db: Session = Depends(get_db),
+):
     target_id = commons["target_id"]
     if target_id is not None:
         goals = goal_calculator(db, extract_history=True, goal_id=target_id)

@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import HTMLResponse
 from sqlalchemy import delete, or_, select, update
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session, relationships
+from sqlalchemy.orm import Session
 
 from app import templates, logger
 from app.database.session import get_db
@@ -23,7 +23,11 @@ router = APIRouter(
 
 
 @router.get("/dashboard", tags=['Dashboard'])
-def dashboard(request: Request, user: Users = Depends(get_current_admin), db: Session = Depends(get_db)):
+def admin_dashboard(
+    request: Request,
+    user: Users = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
     donations_error = False
 
     try:
@@ -62,7 +66,7 @@ def dashboard(request: Request, user: Users = Depends(get_current_admin), db: Se
 
     return templates.TemplateResponse(
         request=request,
-        name="dashboard/dashboard.html",
+        name="dashboard/dashboard_admin.index.html",
         context={
             "summary": summary,
             "donations": donations,
@@ -121,7 +125,7 @@ def dashboard_donations(
     }
     return templates.TemplateResponse(
         request=request,
-        name="dashboard/donations.html",
+        name="dashboard/dashboard_admin.donations.html",
         context=context,
     )
 
@@ -148,7 +152,7 @@ def dashboard_donations_more(
     has_more = len(donations) > TRANSACTION_PAGE_SIZE
     response = templates.TemplateResponse(
         request=request,
-        name="dashboard/_donation_rows.html",
+        name="dashboard/_dashboard_admin.donation_rows.html",
         context={
             "donations": donations[:TRANSACTION_PAGE_SIZE],
             "modified_by_usernames": modified_by_usernames,
@@ -179,7 +183,7 @@ def dashboard_goals(
 
     return templates.TemplateResponse(
         request=request,
-        name="dashboard/goals.html",
+        name="dashboard/dashboard_admin.goals.html",
         context={
             "current_user": {"display_name": user.username, "role": "Administrator"},
             "current_year": datetime.now(timezone.utc).year,
@@ -198,7 +202,7 @@ def _get_managed_user(user_uuid: UUID, db: Session) -> Users:
 
 
 @router.get("/users", response_class=HTMLResponse, tags=["User"])
-def users_page(
+def dashboard_users(
     request: Request,
     q: str = Query(default="", max_length=100),
     admin: Users = Depends(get_current_admin),
@@ -215,7 +219,7 @@ def users_page(
     users = query.order_by(Users.created_at.desc()).limit(100).all()
     return templates.TemplateResponse(
         request=request,
-        name="dashboard/users.html",
+        name="dashboard/dashboard_admin.users.html",
         context={
             "users": users,
             "q": q,
@@ -313,13 +317,13 @@ def delete_user(
         raise AppError(detail="Unable to delete user") from None
 
 
-@router.get("/dashboard/report", tags=['Dashboard'])
-def page_report(request: Request):
+@router.get("/dashboard/reports", tags=['Dashboard'])
+def dashboard_reports(request: Request):
     logger.info("'dashboard/report' page is unvailable")
     raise ResourceUnderConstructionError()
 
 
-@router.get("/dashboard/settings", tags=['Dashboard'])
-def page_settings(request: Request):
+@router.get("/settings", tags=['Dashboard'])
+def admin_settings(request: Request):
     logger.info("'dashboard/settings' page is unvailable")
     raise ResourceUnderConstructionError()

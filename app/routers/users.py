@@ -117,7 +117,7 @@ def page_login(request: Request, session = Depends(get_optional_session)):
     else:
         return templates.TemplateResponse(
             request=request,
-            name="user/login.html",
+            name="user/user.login.html",
         )
 
 
@@ -151,7 +151,7 @@ def logout(response: Response, request: Request, user_session: UserSession | Non
 def page_logout(request: Request, user = Depends(get_optional_session)):
     return templates.TemplateResponse(
         request=request,
-        name="user/logout.html",
+        name="user/user.logout.html",
         context={
             "logged_in": bool(user),
         },
@@ -230,7 +230,7 @@ def page_register(request: Request, user: Session = Depends(get_optional_session
 
     return templates.TemplateResponse(
         request=request,
-        name="user/register.html",
+        name="user/user.register.html",
     )
 
 

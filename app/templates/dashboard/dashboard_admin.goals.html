@@ -1,4 +1,4 @@
-{% extends "dashboard/base.html" %}
+{% extends "dashboard/dashboard_admin.base.html" %}
 {% block title %}Goals | Community Fund{% endblock %}
 {% block goals_nav_class %}active{% endblock %}
 {% block goals_nav_current %}aria-current="page"{% endblock %}
@@ -18,6 +18,7 @@
   <article class="goal-feature-card">
     <div class="goal-feature-copy">
       <p class="goal-kicker"><span class="goal-status-dot"></span> OLDEST ACTIVE GOAL</p>
+        <!--suppress XmlDuplicatedId -->
       <h2 id="current-goal-heading">{{ current_goal.name }}</h2>
       <p class="goal-description">{{ current_goal.description or "A community goal in progress." }}</p>
       <div class="goal-dates">
@@ -41,6 +42,7 @@
   <article class="goal-empty-card">
     <span class="goal-empty-icon" aria-hidden="true">◎</span>
     <div>
+        <!--suppress XmlDuplicatedId -->
       <h2 id="current-goal-heading">No active goals yet</h2>
       <p>When a goal becomes active, it will appear here as the community’s main focus.</p>
     </div>
