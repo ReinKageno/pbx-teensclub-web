@@ -1,3 +1,8 @@
+from fastapi import FastAPI, Request
+from starlette.responses import JSONResponse
+from starlette.templating import Jinja2Templates
+
+
 class AppError(Exception):
     """Base class for expected application errors."""
 
@@ -46,6 +51,11 @@ class ResourceUnderConstructionError(AppError):
     default_detail = "Under construction or not implemented."
     default_msg = "This page is under construction or not implemented"
 
+class UnprocessableEntityError(AppError):
+    status_code = 400
+    default_detail = "Unprocessable Entity."
+    default_msg = "Unable to process the request."
+
 
 # Authentication and authorization
 
@@ -89,3 +99,43 @@ class DonationProcessingError(AppError):
     status_code = 500
     default_detail = "Donation processing failed."
     pass
+
+def register_exception_handlers(
+    app: FastAPI,
+    templates: Jinja2Templates,
+) -> None:
+    @app.exception_handler(AppError)
+    async def app_error_handler(
+        _: Request,
+        exc: AppError,
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"detail": exc.detail},
+        )
+
+
+    @app.exception_handler(ResourceUnderConstructionError)
+    async def app_error_501_handler(
+        request: Request,
+        exc: ResourceUnderConstructionError,
+    ):
+        return templates.TemplateResponse(
+            request=request,
+            name="handlers/basic_handler.html",
+            context={"exc": exc},
+            status_code=exc.status_code
+        )
+
+
+    @app.exception_handler(ResourceNotFoundError)
+    async def app_error_404_handler(
+        request: Request,
+        exc: ResourceNotFoundError,
+    ):
+        return templates.TemplateResponse(
+            request=request,
+            name="handlers/basic_handler.html",
+            context={"exc": exc},
+            status_code=exc.status_code
+        )

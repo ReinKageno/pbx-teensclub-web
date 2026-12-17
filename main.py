@@ -17,8 +17,9 @@ from app.routers import admin, application, goal, pages, donations, users
 from app.services.exceptions import (
     UnableToFetchIPAddressError,
     UnableToUpgradeAlembicError,
+    register_exception_handlers,
 )
-from app.services.handlers import register_exception_handlers, configure_logging
+from app.services.logger import configure_logging
 
 parser = argparse.ArgumentParser(description="KTeens Club Application")
 parser.add_argument("-d", "--debug", action="store_true", help="Run in debug mode")
