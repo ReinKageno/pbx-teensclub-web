@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Donation, Users
 from app.models.enums import DonationStatus, DonationIO
+from app.services.logger import logger_request
 
 TRANSACTION_PAGE_SIZE = 25
 CHART_MONTHS = 12
@@ -83,6 +84,7 @@ def filtered_donations(db: Session, q: str):
             Donation.description.ilike(term),
             Donation.issuer.ilike(term),
             Donation.payment_method.ilike(term),
+            Donation.handler.ilike(term),
         ]
         id_search = plain_query.upper().removeprefix("#TRX-")
         if id_search.isdigit():
@@ -131,10 +133,15 @@ def filtered_donations(db: Session, q: str):
         errors.append("Use newest, oldest, amount-high, or amount-low for #sort.")
         sort = "newest"
 
+    if not query:
+        logger_request.debug("No donation matches the query.")
+
     return query, sort, errors
 
 
 def order_donations(query, sort: str):
+    if not query:
+        logger_request.debug("No query to be filtered.")
     if sort == "oldest":
         return query.order_by(Donation.created_at.asc(), Donation.inx.asc())
     if sort == "amount-high":

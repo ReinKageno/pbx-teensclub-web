@@ -25,17 +25,21 @@ class UserDonationCreate(BaseModel):
         normalized = value.strip()
         return normalized or None
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(
+        extra="forbid",
+    )
 
 class AdminDonationCreate(UserDonationCreate):
     amount: int = Field(gt=0)
-    io: DonationIO | None = DonationIO.INCOME
-    status: DonationStatus | None = DonationStatus.PENDING
+    io: DonationIO = DonationIO.INCOME
+    status: DonationStatus = DonationStatus.PENDING
+    alternate_name: str = "false"
 
 class DonationResponse(DonationBase):
     issuer: str | None
     io: DonationIO
     status: DonationStatus
+    handler: str
 
     model_config = ConfigDict(
         from_attributes=True,

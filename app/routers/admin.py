@@ -81,22 +81,23 @@ def admin_dashboard(
             "confirmed_donations": None,
         }
 
+    context = {
+        "summary": summary,
+        "donations": donations,
+        "modified_by_usernames": _modified_by_usernames,
+        "modified_by_registered_users": modified_by_registered_users,
+        "linked_issuer_donations": _linked_issuer_donations,
+        "donations_error": donations_error,
+        "current_user": {"display_name": user.username, "role": "Administrator"},
+        "chart_data": chart_data,
+        "expense_categories": [],  # Optional
+        "activities": [],  # Optional
+        "current_year": 2026,
+    }
     return templates.TemplateResponse(
         request=request,
         name="dashboard/dashboard_admin.index.html",
-        context={
-            "summary": summary,
-            "donations": donations,
-            "modified_by_usernames": _modified_by_usernames,
-            "modified_by_registered_users": modified_by_registered_users,
-            "linked_issuer_donations": _linked_issuer_donations,
-            "donations_error": donations_error,
-            "current_user": {"display_name": user.username, "role": "Administrator"},
-            "chart_data": chart_data,
-            "expense_categories": [],  # Optional
-            "activities": [],  # Optional
-            "current_year": 2026,
-        },
+        context=context,
     )
 
 
@@ -167,15 +168,19 @@ def dashboard_donations_more(
         donations[:TRANSACTION_PAGE_SIZE],
     )
     has_more = len(donations) > TRANSACTION_PAGE_SIZE
+
+    context = {
+        "donations": donations[:TRANSACTION_PAGE_SIZE],
+        "modified_by_usernames": _modified_by_usernames,
+        "modified_by_registered_users": modified_by_registered_users,
+        "linked_issuer_donation": linked_issuer_donations(
+            donations[:TRANSACTION_PAGE_SIZE],
+        ),
+    }
     response = templates.TemplateResponse(
         request=request,
         name="dashboard/_dashboard_admin.donation_rows.html",
-        context={
-            "donations": donations[:TRANSACTION_PAGE_SIZE],
-            "modified_by_usernames": _modified_by_usernames,
-            "modified_by_registered_users": modified_by_registered_users,
-            "linked_issuer_donation": linked_issuer_donations(donations[:TRANSACTION_PAGE_SIZE]),
-        },
+        context=context,
     )
     response.headers["X-Has-More"] = "true" if has_more else "false"
     return response
@@ -198,22 +203,24 @@ def dashboard_goals(
         reverse=True,
     )
 
+    context = {
+        "current_user": {"display_name": user.username, "role": "Administrator"},
+        "current_year": datetime.now(timezone.utc).year,
+        "current_goal": active_goals[0] if active_goals else None,
+        "secondary_goals": active_goals[1:],
+        "history_goals": history_goals,
+    }
     return templates.TemplateResponse(
         request=request,
         name="dashboard/dashboard_admin.goals.html",
-        context={
-            "current_user": {"display_name": user.username, "role": "Administrator"},
-            "current_year": datetime.now(timezone.utc).year,
-            "current_goal": active_goals[0] if active_goals else None,
-            "secondary_goals": active_goals[1:],
-            "history_goals": history_goals,
-        },
+        context=context,
     )
 
 
 def _get_managed_user(user_uuid: UUID, db: Session) -> Users:
     user = db.scalar(select(Users).where(Users.user_id == user_uuid))
     if user is None:
+        logger.debug("User not found", user)
         raise HTTPException(status_code=404, detail="User not found")
     return user
 
@@ -296,12 +303,13 @@ def update_user(
         logger.exception("Failed to update user %s", user_uuid)
         raise HTTPException(status_code=500, detail="Unable to update user") from None
 
-    return {
+    response = {
         "user_id": user.user_id,
         "username": user.username,
         "display_name": user.display_name,
         "status": user.status,
     }
+    return response
 
 
 @router.delete("/users/{user_uuid}", status_code=status.HTTP_204_NO_CONTENT, tags=["User"])
@@ -336,11 +344,9 @@ def delete_user(
 
 @router.get("/dashboard/reports", tags=['Dashboard'])
 def dashboard_reports(_: Request):
-    logger.info("'dashboard/report' page is unvailable")
     raise ResourceUnderConstructionError()
 
 
 @router.get("/settings", tags=['Dashboard'])
 def admin_settings(_: Request):
-    logger.info("'dashboard/settings' page is unvailable")
     raise ResourceUnderConstructionError()

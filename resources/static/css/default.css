@@ -12,6 +12,18 @@
     --color-muted: #fbf9f6;
     --text-muted:#a7acab;
 
+    --success-color: #65b889;
+    --success-color-rgb: 101, 184, 137;
+
+    --warning-color: #e9b44c;
+    --warning-color-rgb: 233, 180, 76;
+
+    --error-color: #ec4330;
+    --error-color-rgb: 232, 117, 104;
+
+    --indigo-color: #8985d6;
+    --indigo-color-rgb: 137, 133, 214;
+
     --electric-sapphire: #2667ff;
     --electric-sapphire-rgb: 38, 103, 255;
 
@@ -58,6 +70,15 @@
 
 * ::after ::before {
     box-sizing: border-box;
+}
+
+html {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar {
+    display: none;
 }
 
 .container, .container-xs, .container-s, .container-m, .container-l, .container-xl, .container-xxl, .container-fluid, .footer-container {

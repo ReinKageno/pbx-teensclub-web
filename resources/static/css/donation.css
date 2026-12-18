@@ -116,7 +116,7 @@
 }
 
 .form-field {
-    margin-bottom: 1.35rem;
+    margin-bottom: 1rem;
 }
 
 .field-label,
@@ -126,6 +126,7 @@
     color: #373532;
     font-size: var(--font-size-s);
     font-weight: 700;
+    padding-inline-start: 0;
 }
 
 .optional {
@@ -372,7 +373,7 @@ textarea.form-control {
     display: inline-flex;
     align-items: center;
     gap: .55rem;
-    margin-top: .8rem;
+    margin-top: .4rem;
     color: #504a44;
     font-size: var(--font-size-s);
     font-weight: 600;
@@ -386,22 +387,65 @@ textarea.form-control {
 }
 
 .alternate-name-field {
-    margin-top: .7rem;
+    margin-top: 0;
+}
+
+button.group-label {
+    width: 100%;
+    height: max-content;
+    display: flex;
+    align-items: start;
+    position: relative;
+    overflow: hidden;
+    background: var(--white-color);
+    cursor: pointer;
+    border: none;
+}
+
+.group-label span {
+    position: relative;
+    background: var(--white-color);
+    padding-right: 1rem;
+    z-index: 1;
+}
+
+button.group-label::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    height: 4px;
+    border-radius: var(--round-pill);
+    background: var(--primary-color);
+    transform: translateX(-100%) translateY(7px);
+    transition: transform .3s ease;
+}
+
+button.group-label:hover::before,
+button.group-label.group-label-active::before {
+    transform: translateX(0) translateY(7px);
+}
+
+.admin-settings #advanced-field {
+    margin-bottom: 1rem;
 }
 
 .admin-settings {
-    min-width: 0;
-    padding: 1rem;
-    border: 1px solid #e9e3dc;
-    border-radius: var(--round-1);
-    background: #fbf9f6;
+    border: none;
+    padding: 0;
+    margin: 0.5rem 0;
 }
 
 .admin-settings .group-label {
-    padding: 0 .35rem;
+    margin-bottom: 0.8rem;
 }
 
 .admin-settings-grid {
+    min-width: 0;
+    padding: 1rem;
+    margin-bottom: 0;
+    border: 1px solid #e9e3dc;
+    border-radius: var(--round-1);
+    background: #fbf9f6;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: .8rem;
@@ -412,13 +456,200 @@ textarea.form-control {
     gap: .45rem;
 }
 
+.donation-checkout {
+    display: flex;
+    align-items: center;
+    text-align: center;
+    margin-top: 1.38rem;
+}
+.donation-checkout span {
+    width: 100%;
+}
+
 .color-muted {
     color: var(--text-muted);
     background-color: var(--color-muted);
 }
 
+.tooltip {
+    position: relative;
+    display: inline;
+    cursor: pointer;
+}
+
+/*noinspection ALL*/
+.tooltip .tooltip-text {
+    visibility: hidden;
+    width: max-content;
+    max-width: 250px;
+    background-color: #333;
+    color: #fff;
+    text-align: center;
+    border-radius: 6px;
+    padding: 8px 2px;
+    position: absolute;
+    z-index: 1;
+    font-weight: normal;
+
+    bottom: 150%;
+    left: 50%;
+    transform: translateX(-50%);
+
+    opacity: 0;
+    transition: opacity 0.3s;
+    font-size: 12px;
+}
+
+.tooltip:hover .tooltip-text {
+    visibility: visible;
+    opacity: 1;
+}
+
+.tooltip-text>code {
+    font-weight: bolder;
+}
+
 @media (max-width: 520px) {
     .admin-settings-grid {
         grid-template-columns: 1fr;
+    }
+}
+.prototype-notice {
+    width: min(100% - 2rem, 31rem);
+    box-sizing: border-box;
+    padding: clamp(1.5rem, 5vw, 2.25rem);
+    border: 1px solid rgba(46, 46, 52, .1);
+    border-radius: var(--round-3);
+    background: #fffdfa;
+    color: var(--text-color);
+    box-shadow: 0 12px 28px rgba(25, 20, 16, .2);
+    font-family: var(--family-font-arial);
+}
+
+.prototype-notice::backdrop {
+    background: rgba(28, 25, 23, .64);
+}
+
+.prototype-notice strong {
+    color: #b81000;
+}
+
+.prototype-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.prototype-notice-icon {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-bottom: 1rem;
+    place-items: center;
+    border-radius: 50%;
+    background: #ffb9ac;
+    color: #a12408;
+    font-family: var(--family-font-montserrat);
+    font-size: 1.5rem;
+    font-weight: 800;
+}
+
+.prototype-notice-label {
+    margin-bottom: .4rem;
+    color: #a12408;
+    font-family: var(--family-font-montserrat);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+}
+
+.prototype-notice h2 {
+    margin-bottom: .65rem;
+    font-family: var(--family-font-montserrat);
+    font-size: clamp(1.5rem, 5vw, 1.9rem);
+    line-height: 1.2;
+}
+
+.prototype-notice-copy,
+#prototype-notice-copy {
+    margin-bottom: 1rem;
+    color: #5e5b58;
+    font-size: 1rem;
+    line-height: 1.65;
+}
+
+.prototype-read-more {
+    display: flex;
+    margin-bottom: 1.5rem;
+    color: var(--text-link);
+}
+
+.prototype-read-more:hover {
+    text-decoration: underline;
+}
+
+.prototype-notice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .65rem;
+}
+
+.prototype-notice-back,
+.prototype-notice-continue {
+    display: inline-flex;
+    min-height: 2.85rem;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    padding: .7rem 1rem;
+    border: 1px solid transparent;
+    border-radius: var(--round-pill);
+    font: inherit;
+    font-size: var(--font-size-s);
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.prototype-notice-back {
+    border-color: #e4e0db;
+    background: transparent;
+    color: #504a44;
+}
+
+.prototype-notice-continue {
+    background: var(--error-color);
+    color: #fff;
+}
+
+.prototype-notice-back:focus-visible,
+.prototype-notice-continue:focus-visible {
+    outline: 3px solid rgb(255 83 48 / 0.55);
+    outline-offset: 2px;
+}
+
+.prototype-noscript {
+    position: fixed;
+    z-index: 2000;
+    inset: 1rem 1rem auto;
+    padding: 1rem;
+    border: 1px solid #e5ad51;
+    border-radius: var(--round-2);
+    background: #fff4dc;
+    color: #49350d;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+@media (max-width: 480px) {
+    .prototype-notice-actions {
+        flex-direction: column-reverse;
+    }
+
+    .prototype-notice-back,
+    .prototype-notice-continue {
+        width: 100%;
     }
 }

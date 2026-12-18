@@ -1,6 +1,6 @@
 from fastapi.templating import Jinja2Templates
 
-from app.services.handlers import logger
+from app.services.logger import logger
 
 templates = Jinja2Templates(directory="app/templates")
 

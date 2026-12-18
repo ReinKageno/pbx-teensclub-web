@@ -184,6 +184,7 @@
               <th>Tags</th>
               <th>Amount</th>
               <th>Description</th>
+              <th>Handler</th>
               <th>Date</th>
             </tr>
           </thead>
@@ -216,6 +217,7 @@
               data-amount="{{ donation.amount | rupiah }}" data-amount-raw="{{ donation.amount }}"
               data-description="{{ donation.description or '' }}"
               data-payment="{{ donation.payment_method or '' }}"
+              data-handler="{{ donation.handler or 'System' }}"
               data-created="{{ donation.created_at.strftime('%d %b %Y, %H:%M') if donation.created_at else '—' }}"
               data-modified="{{ donation.last_modified_at.strftime('%d %b %Y, %H:%M') if donation.last_modified_at else '—' }}"
               data-modified-by="{{ modified_by_usernames.get(donation.inx, 'System') }}"
@@ -249,6 +251,8 @@
               <td class="description-cell" title="{{ donation.description or '' }}">
                 {{ donation.description or "—" }}
               </td>
+
+              <td>{{ donation.handler or "System" }}</td>
 
               <td class="date-cell">
                 {{ donation.created_at.strftime("%d %b %Y")
@@ -347,6 +351,10 @@
       <dd data-detail="payment"></dd>
     </div>
     <div>
+      <dt>Handler</dt>
+      <dd data-detail="handler"></dd>
+    </div>
+    <div>
       <dt>Created</dt>
       <dd data-detail="created"></dd>
     </div>
@@ -383,7 +391,7 @@
           target.append(' ', badge);
         }
       };
-      for (const key of ['amount', 'type', 'status', 'payment', 'created', 'description', 'modified']) {
+      for (const key of ['amount', 'type', 'status', 'payment', 'handler', 'created', 'description', 'modified']) {
         setDetail(key, row.dataset[key]);
       }
       setDetail('issuer', row.dataset.issuer, row.dataset.issuerUser === 'true');

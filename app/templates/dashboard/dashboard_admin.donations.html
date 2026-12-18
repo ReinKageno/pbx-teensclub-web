@@ -45,6 +45,7 @@
                 <th>Tags</th>
                 <th>Issuer</th>
                 <th>Amount</th>
+                <th>Handler</th>
                 <th>Date</th>
             </tr>
             </thead>
@@ -53,7 +54,7 @@
             {% include "dashboard/_dashboard_admin.donation_rows.html" %}
             {% if not donations %}
             <tr>
-                <td colspan="5" class="empty-state{% if donations_error %} error-state{% endif %}">
+                <td colspan="6" class="empty-state{% if donations_error %} error-state{% endif %}">
                     {% if donations_error %}
                     Donations could not be loaded. Please try again later.
                     {% else %}
@@ -107,6 +108,10 @@
             <dd data-detail="payment"></dd>
         </div>
         <div>
+            <dt>Handler</dt>
+            <dd data-detail="handler"></dd>
+        </div>
+        <div>
             <dt>Created</dt>
             <dd data-detail="created"></dd>
         </div>
@@ -145,7 +150,7 @@
                     target.append(' ', badge);
                 }
             };
-            for (const key of ['amount', 'type', 'status', 'payment', 'created', 'description', 'modified']) {
+            for (const key of ['amount', 'type', 'status', 'payment', 'handler', 'created', 'description', 'modified']) {
                 setDetail(key, row.dataset[key]);
             }
             setDetail('issuer', row.dataset.issuer, row.dataset.issuerUser === 'true');
