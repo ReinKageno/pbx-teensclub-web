@@ -11,10 +11,9 @@ tables in place so all rows, indexes, primary keys, and foreign keys survive.
 
 from typing import Sequence, Union
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 from sqlalchemy.dialects import postgresql
-
 
 revision: str = "4f76f05ba3a2"
 down_revision: Union[str, Sequence[str], None] = "712e6f097f85"
@@ -95,7 +94,7 @@ def _convert_enums_to_strings() -> None:
         )
         accepted = ", ".join(f"'{label}'" for label in labels)
         op.create_check_constraint(
-            name=name,
+            constraint_name=name,
             table_name=table,
             schema="public",
             condition=f'"{column}" IN ({accepted})',

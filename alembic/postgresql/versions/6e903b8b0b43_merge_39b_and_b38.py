@@ -1,4 +1,4 @@
-"""merge 39b and b38
+"""merge 39b (v0.12) and b38 (v0.12 reskuker)
 
 Revision ID: 6e903b8b0b43
 Revises: a17d9c4e6b20, b38191ce7622
@@ -8,8 +8,6 @@ Create Date: 2026-12-11 10:52:33.979931
 from typing import Sequence, Union
 
 from alembic import op
-import sqlalchemy as sa
-
 
 # revision identifiers, used by Alembic.
 revision: str = '6e903b8b0b43'
