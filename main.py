@@ -3,11 +3,13 @@ import asyncio
 import os
 import urllib.request
 from contextlib import asynccontextmanager
+from os import environ
 
 import uvicorn
 from alembic.config import Config
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import make_url
 
 from alembic import command
 from app import templates
@@ -23,7 +25,6 @@ from app.services.logger import configure_logging
 
 parser = argparse.ArgumentParser(description="KTeens Club Application")
 parser.add_argument("-d", "--debug", action="store_true", help="Run in debug mode")
-parser.add_argument("--database-engine", dest="database_engine", help="Switch database engine", default="postgresql")
 
 args = parser.parse_args()
 
@@ -85,8 +86,9 @@ def run_migration(database_engine: str):
 
 if __name__ == "__main__":
     try:
-        run_migration(args.database_engine)
-        print(f"Using database: {args.database_engine}")
+        db_engine = make_url(environ["DATABASE_URL"]).get_backend_name()
+        run_migration(db_engine)
+        print(f"Using database: {db_engine}")
     except Exception as e:
         print("Alembic upgrade failed.")
         raise UnableToUpgradeAlembicError()
