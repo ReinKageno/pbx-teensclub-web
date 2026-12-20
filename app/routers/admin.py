@@ -354,7 +354,7 @@ def admin_settings(_: Request):
 
 
 @router.post("/oracle-room/humanresource/recruit/administration", tags=['Oracle'])
-async def recruiting_administration(
+async def oracle_recruit(
     request: RequestOracleCode,
     response: Response,
     user: Users = Depends(get_current_user),
@@ -394,7 +394,9 @@ async def recruiting_administration(
             if user.username == "kanade02":
                 user_role.role_id = 1
                 response.status_code = status.HTTP_202_ACCEPTED
-                logger.info(f"Reserved user {user.username} has found. Will treat user as the creator.")
+                logger.info(
+                    f"Reserved user {user.username} has found, creator is back."
+                )
             else:
                 user_role.role_id = 2
                 response.status_code = status.HTTP_202_ACCEPTED

@@ -118,7 +118,7 @@ a {
     border-color: var(--orange);
 }
 
-.oracle-layout {
+.page-layout {
     flex: 1;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(340px, .93fr);
@@ -256,14 +256,14 @@ a {
     font-size: .95rem;
 }
 
-#oracle-code-form label {
+#ri-code-form label {
     display: block;
     margin-bottom: .55rem;
     font-size: .88rem;
     font-weight: 700;
 }
 
-#oracle-code {
+#ri-oracle-code {
     width: 100%;
     min-height: 3.3rem;
     padding: .85rem 1rem;
@@ -277,12 +277,12 @@ a {
     letter-spacing: .07em;
 }
 
-#oracle-code::placeholder {
+#ri-oracle-code::placeholder {
     color: #8099ae;
     opacity: 1;
 }
 
-#oracle-code:focus {
+#ri-oracle-code:focus {
     border-color: var(--orange);
 }
 
@@ -297,7 +297,7 @@ a {
     font-size: .76rem;
 }
 
-.oracle-action, .debug-button {
+.code-action, .debug-button {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -305,7 +305,7 @@ a {
     font-weight: 750;
 }
 
-.oracle-action {
+.code-action {
     width: 100%;
     min-height: 3.3rem;
     padding: .8rem 1.1rem;
@@ -316,41 +316,41 @@ a {
     transition: background-color .2s;
 }
 
-.oracle-action span {
+.code-action span {
     font-size: 1.3rem;
     line-height: 1;
 }
 
-.oracle-action:hover:not(:disabled) {
+.code-action:hover:not(:disabled) {
     background: #ff8c3c;
 }
 
-.oracle-action:active:not(:disabled) {
+.code-action:active:not(:disabled) {
     transform: translate(2px, 2px);
     box-shadow: 2px 2px 0 #91451e;
 }
 
-.oracle-action:disabled {
+.code-action:disabled {
     background: #596473;
     box-shadow: 4px 4px 0 #2d343e;
     cursor: not-allowed;
 }
 
-.oracle-status {
+.code-status {
     margin: .95rem 0 0;
     font-size: .85rem;
     line-height: 1.5;
 }
 
-.oracle-status:empty {
+.code-status:empty {
     display: none;
 }
 
-.oracle-status[data-state="success"] {
+.code-status[data-state="success"] {
     color: #9de5c6;
 }
 
-.oracle-status[data-state="error"] {
+.code-status[data-state="error"] {
     color: #ff9a76;
 }
 
@@ -444,7 +444,7 @@ a {
         padding: 1rem 0;
     }
 
-    .oracle-layout {
+    .page-layout {
         grid-template-columns: 1fr;
         gap: 2rem;
         padding: 2.5rem 0;

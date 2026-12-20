@@ -22,7 +22,7 @@
     <a class="back-link" href="/"><span aria-hidden="true">←</span> Back</a>
   </header>
 
-  <main class="oracle-layout">
+  <main class="page-layout">
     <section class="hero" aria-labelledby="page-title">
       <p class="eyebrow"><span class="signal-dot"></span> ROOT INTELLIGENCE</p>
       <h1 id="page-title">RI<br><span>SYSTEM.</span></h1>
@@ -30,7 +30,7 @@
       <figure class="landship-figure">
         <img src="/static/assets/img/reward-landship.svg"
              alt="RI's large scale landship to explor the unexplored knowledge">
-        <figcaption class="figure-caption"><span>ADM-UR / 01</span> <span>RI · DECK</span></figcaption>
+        <figcaption class="figure-caption"><span>ADM-UR / 01</span> <span>LANDSHIP · WEB DECK</span></figcaption>
       </figure>
     </section>
 
@@ -42,14 +42,14 @@
           <p class="section-index">> Accessing terminal . . .</p>
           <h2 id="form-title">ORACLE CODE</h2>
           <p class="panel-copy">Administration code by Oracle.</p>
-          <form id="oracle-code-form">
-            <label for="oracle-code">Extract Code</label>
-            <input id="oracle-code" name="code" type="text" placeholder="Enter" maxlength="40"
+          <form id="ri-code-form">
+            <label for="ri-oracle-code">Extract Code</label>
+            <input id="ri-oracle-code" name="code" type="text" placeholder="Enter" maxlength="40"
                    autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="code-help"
                    required {% if not logged_in %}disabled{% endif %}>
-            <button class="oracle-action" type="submit" {% if not logged_in %}disabled{% endif %}>Transmit Code <span
+            <button class="code-action" type="submit" {% if not logged_in %}disabled{% endif %}>Transmit Code <span
                     aria-hidden="true">↗</span></button>
-            <p class="oracle-code-status" id="code-status" role="status" aria-live="polite"></p>
+            <p class="code-status" id="code-status" role="status" aria-live="polite"></p>
           </form>
             {% if logged_in %}
               <aside class="debug-panel" aria-labelledby="debug-title">
@@ -62,7 +62,7 @@
                 </div>
               </aside>
             {% endif %}
-          <noscript><p class="panel-copy">Activate JavaScript to talk to the server.</p></noscript>
+          <noscript><p class="panel-copy">Activate JavaScript to start talk with server.</p></noscript>
         </div>
       </div>
     </section>

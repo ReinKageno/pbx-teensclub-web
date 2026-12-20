@@ -1,6 +1,6 @@
 (() => {
-    const form = document.getElementById('oracle-code-form');
-    const input = document.getElementById('oracle-code');
+    const form = document.getElementById('ri-oracle-form');
+    const input = document.getElementById('ri-oracle-code');
     const status = document.getElementById('code-status');
     const generated = document.getElementById('generated-code');
     const codeDisplay = document.getElementById('code-message');
