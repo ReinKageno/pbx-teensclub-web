@@ -1,5 +1,6 @@
 import os
 import re
+import uuid
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 
@@ -48,6 +49,10 @@ async def create_donation(
 
     data = AdminDonationCreate.model_validate(await request.json())
 
+    if data.amount <= 1000:
+        logger.warning('Unable to create donation. Amount below minimum.')
+        raise HTTPException(status_code=400, detail="Unable to create donation")
+
     if data.issuer:
         issuer = repr(" ".join(data.issuer.split()))
     else:
@@ -56,7 +61,7 @@ async def create_donation(
     if data.alternate_name == 'true':
         issuer_uuid = None
     else:
-        issuer_uuid = user.user_id
+        issuer_uuid = user.user_id or None
 
     data.issuer = issuer
 
@@ -159,6 +164,7 @@ async def create_donation_checkout(
         raise HTTPException(status_code=422, detail="Unsupported payment method")
 
     donation = Donation(
+        donation_uuid=uuid.uuid4(),
         io=DonationIO.INCOME,
         amount=data.amount,
         description=data.description,
@@ -177,7 +183,7 @@ async def create_donation_checkout(
     try:
         db.add(donation)
         db.flush()
-        order_id = f"DONATION-{donation.inx}"
+        order_id = f"DONATION-{donation.donation_uuid}"
         token = create_snap_transaction(
             order_id=order_id,
             amount=data.amount,

@@ -187,7 +187,7 @@
           <legend class="group-label">Jumlah donasi</legend>
           <div class="amount-wrap">
             <span class="currency-prefix" aria-hidden="true">Rp</span>
-            <input class="form-control amount-input" id="amount" name="amount" type="number" min="11000" step="1000"
+            <input class="form-control amount-input" id="amount" name="amount" type="number" min="1000" step="1000"
                    inputmode="numeric" placeholder="0" aria-label="Donation amount in Indonesian rupiah" required>
           </div>
           <div class="amount-presets" aria-label="Suggested donation amounts">
@@ -398,6 +398,8 @@
         payload.append('io', donationType.value);
         payload.append('status', donationStatus.value);
         payload.append('alternate_name', String(alternateName === true));
+
+        console.log(payload);
 
         try {
             const response = await fetch('/donation/new', {

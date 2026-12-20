@@ -28,6 +28,12 @@ class Donation(Base):
     )
     inx: Mapped[int] = mapped_column(primary_key=True)
 
+    donation_uuid: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        default=uuid.uuid4(),
+        nullable=False,
+    )
+
     io: Mapped[DonationIO] = mapped_column(
         Enum(
             DonationIO,
