@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 280" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#19324b"/><stop offset="1" stop-color="#101b2b"/>
+    </linearGradient>
+    <linearGradient id="armor" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#6095b4"/><stop offset="1" stop-color="#263e57"/>
+    </linearGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" stroke="#5885a5" stroke-opacity=".16"/>
+    </pattern>
+    <g id="wheel">
+      <circle r="9" fill="#192c40" stroke="#729cb4" stroke-width="2"/>
+      <circle r="3" fill="#f8954b"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h520v280H0z"/>
+  <path fill="url(#grid)" d="M0 0h520v280H0z"/>
+  <circle cx="390" cy="62" r="32" fill="#77acd1" opacity=".16"/>
+  <circle cx="390" cy="62" r="26" stroke="#8ac7eb" stroke-opacity=".5"/>
+  <path d="M0 166 44 134l24 12 48-44 44 45 34-23 44 41 53-36 37 20 42-45 46 44 36-27 68 42v76H0z" fill="#29445a"/>
+  <path d="m0 180 54-25 36 13 57-30 39 31 42-16 49 27 63-26 40 17 54-28 46 28 40-13v70H0z" fill="#20394e"/>
+  <g stroke="#6c9cb9" stroke-opacity=".55">
+    <path d="M22 52h53m-33 8h18M311 35h40m-26 7h12M435 91h46m-31 7h19"/>
+    <path d="M10 239h500M39 250h94m28 0h163m31 0h117M65 261h75m52 0h85m77 0h102"/>
+  </g>
+  <!-- Rear mast and pennant -->
+  <path d="M119 119V55m0 9 36 8-36 11" stroke="#9bbfd2" stroke-width="2"/>
+  <path d="m120 65 34 7-34 10z" fill="#ff883d"/>
+  <path d="M108 118h23l7 12h-37z" fill="#426681" stroke="#8bb4cb"/>
+  <!-- Main citadel -->
+  <path d="m175 130 8-29 26-8 12-21h48l13 22 31 10 10 26z" fill="url(#armor)" stroke="#90b5cb" stroke-width="1.5"/>
+  <path d="m203 98 12-25 12-10h32l14 10 12 25z" fill="#345974" stroke="#8bb4cb" stroke-width="1.5"/>
+  <path d="m216 73 12-12h30l13 12z" fill="#769db6"/>
+  <path d="m232 61 5-18h15l6 18z" fill="#213b54" stroke="#88b3cc"/>
+  <path d="M244 43V21m-8 12h16" stroke="#96b9cd" stroke-width="2"/>
+  <path d="m244 19 4 5-4 5-4-5z" fill="#ff9a48"/>
+  <path d="m215 82 7-5h39l8 5v9h-54z" fill="#14293c"/>
+  <g fill="#ffad62">
+    <path d="M221 81h5v8h-5zm9 0h5v8h-5zm9 0h5v8h-5zm9 0h5v8h-5zm9 0h5v8h-5z"/>
+  </g>
+  <path d="m183 105 33-7h67l29 8-9 12H191z" fill="#446984" stroke="#7faac3"/>
+  <path d="M210 105h73l8 5h-87z" fill="#172e44"/>
+  <path d="M221 106v5m11-5v5m11-5v5m11-5v5m11-5v5m11-5v5" stroke="#7fb8d9" stroke-width="2"/>
+  <!-- Forward spires -->
+  <path d="m319 128 6-29 13-8 15 8 7 29z" fill="#355873" stroke="#82acc5"/>
+  <path d="m322 100 16-19 18 19z" fill="#587d96" stroke="#8db7cc"/>
+  <path d="M338 82V68m-4 7h8" stroke="#ff9c50" stroke-width="2"/>
+  <path d="M333 105h10v12h-10z" fill="#ff9a48"/>
+  <path d="m368 128 9-19 13-7 13 8 6 19z" fill="#355873" stroke="#82acc5"/>
+  <path d="m375 109 15-15 15 16z" fill="#658ca4" stroke="#8db7cc"/>
+  <!-- Deck and hull -->
+  <path d="m65 133 49-12 61 3 24-7 108 3 19 7 87-2 34 12-19 13H83z" fill="#34536d" stroke="#92bbd2" stroke-width="1.5"/>
+  <path d="m50 143 32-10 343 1 49 9-33 31-48 15H108l-37-17z" fill="url(#armor)" stroke="#93b7cc" stroke-width="2"/>
+  <path d="m53 143 421 0-17 15H65z" fill="#ef8135"/>
+  <path d="m68 158 390 0-19 15-46 12H109l-32-15z" fill="#29475f"/>
+  <path d="m85 164 67 0 11 14h-56zm88 0h75l9 14h-74zm95 0h73l-4 14h-63zm87 0h86l-25 13-64 1z" fill="#395c76" stroke="#6c99b4"/>
+  <g stroke="#183047" stroke-width="3">
+    <path d="m92 145 9 11m8-11 9 11m8-11 9 11m8-11 9 11m243-11 9 11m8-11 9 11m8-11 9 11"/>
+  </g>
+  <path d="M178 150h174" stroke="#ffc07b" stroke-width="2"/>
+  <g fill="#83b5d2"><circle cx="99" cy="170" r="2"/><circle cx="158" cy="170" r="2"/><circle cx="190" cy="170" r="2"/><circle cx="244" cy="170" r="2"/><circle cx="280" cy="170" r="2"/><circle cx="330" cy="170" r="2"/><circle cx="369" cy="170" r="2"/><circle cx="420" cy="170" r="2"/></g>
+  <!-- Tracked undercarriage -->
+  <path d="M105 183h289l24 14-17 25-27 8H132l-25-9-17-22z" fill="#14283b" stroke="#6b92aa" stroke-width="2"/>
+  <path d="M122 191h268l13 9-13 16-17 6H137l-21-7-11-15z" fill="#243c50" stroke="#456a82" stroke-width="2"/>
+  <g>
+    <use href="#wheel" x="135" y="206"/><use href="#wheel" x="161" y="206"/>
+    <use href="#wheel" x="187" y="206"/><use href="#wheel" x="213" y="206"/>
+    <use href="#wheel" x="239" y="206"/><use href="#wheel" x="265" y="206"/>
+    <use href="#wheel" x="291" y="206"/><use href="#wheel" x="317" y="206"/>
+    <use href="#wheel" x="343" y="206"/><use href="#wheel" x="369" y="206"/>
+  </g>
+  <path d="M135 226h237m-240-39h246" stroke="#85adc4" stroke-width="3" stroke-dasharray="5 5"/>
+  <path d="m32 233 26-4 32 4 39-3 48 4 52-3 42 3 49-4 47 4 45-4 56 4 27-2" stroke="#789ab0" stroke-width="2"/>
+  <g stroke="#ff9b4b" stroke-width="1.5">
+    <path d="M14 17h12m-12 0v12m492-12h-12m12 0v12M14 263h12m-12 0v-12m492 12h-12m12 0v-12"/>
+  </g>
+</svg>

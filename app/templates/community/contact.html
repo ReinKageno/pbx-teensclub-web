@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contact | TeensClub</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, sans-serif;
+      color: #29231f;
+      background: #faf5ef;
+    }
+    .site-header {
+      padding: 1.25rem clamp(1.25rem, 5vw, 5rem);
+      background: #fff;
+      border-bottom: 1px solid #e9ded3;
+      font-weight: 750;
+      font-size: 1.25rem;
+    }
+    main {
+      display: grid;
+      place-items: center;
+      padding: 3rem 1.25rem;
+      min-height: calc(100vh - 72px);
+    }
+    .card {
+      width: min(100%, 36rem);
+      background: white;
+      border: 1px solid #e9ded3;
+      border-radius: .5rem;
+      padding: clamp(1.5rem, 5vw, 3rem);
+      box-shadow: 0 12px 32px #57300d12;
+    }
+    .accent {
+      width: 3rem;
+      height: .35rem;
+      background: #e86c16;
+      border-radius: .15rem;
+      margin-bottom: 1.5rem;
+    }
+    h1 { margin: 0 0 .6rem; font-size: clamp(1.8rem, 5vw, 2.5rem); }
+    p { color: #665a50; line-height: 1.6; margin: 0 0 1.75rem; }
+    label { display: block; font-weight: 650; margin-bottom: .5rem; }
+    textarea {
+      width: 100%;
+      min-height: 9rem;
+      resize: vertical;
+      border: 1px solid #cbbcaf;
+      border-radius: .3rem;
+      padding: .85rem;
+      font: inherit;
+      color: inherit;
+      background: #fffcf8;
+    }
+    button {
+      margin-top: 1rem;
+      border: 0;
+      border-radius: .3rem;
+      background: #b84b00;
+      color: white;
+      padding: .85rem 1.5rem;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    button:hover { background: #963c00; }
+    :focus-visible { outline: 3px solid #e86c16; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <header class="site-header">TeensClub</header>
+  <main>
+    <section class="card" aria-labelledby="contact-title">
+      <div class="accent" aria-hidden="true"></div>
+      <h1 id="contact-title">Contact us</h1>
+      <p>Have something to share? Write your message below.</p>
+      <form>
+        <label for="message">Message</label>
+        <textarea id="message" name="message" placeholder="Write your message here…" required></textarea>
+        <button type="button">Send</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
