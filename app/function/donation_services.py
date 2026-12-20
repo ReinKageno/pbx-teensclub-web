@@ -79,40 +79,17 @@ def sum_recent_donation(
     limit: int = 365,
     db: Session = Depends(get_db),
 ):
-    if not (1 <= limit <= 365):
-        limit = 1 if limit < 1 else 365
+    limit = max(1, min(limit, 365))
 
-    if confirmed_only:
-        income = db.scalar(
-            select(func.coalesce(func.sum(Donation.amount), 0))
-            .where(Donation.status == DonationStatus.CONFIRMED, Donation.io == DonationIO.INCOME)
-            .limit(limit=limit)
-        )
-    
-        expense = db.scalar(
-            select(func.coalesce(func.sum(Donation.amount), 0))
-            .where(Donation.status == DonationStatus.CONFIRMED, Donation.io == DonationIO.EXPENSE)
-            .limit(limit=limit)
-        )
+    def sum_recent_by_type(io: DonationIO) -> int:
+        recent = select(Donation.amount).where(Donation.io == io)
+        if confirmed_only:
+            recent = recent.where(Donation.status == DonationStatus.CONFIRMED)
+        recent = recent.order_by(Donation.created_at.desc(), Donation.inx.desc()).limit(limit).subquery()
+        return db.scalar(select(func.coalesce(func.sum(recent.c.amount), 0))) or 0
 
-    else:
-        income = db.scalar(
-            select(func.coalesce(func.sum(Donation.amount), 0))
-            .where(Donation.io == DonationIO.INCOME)
-            .limit(limit=limit)
-        )
-
-        expense = db.scalar(
-            select(func.coalesce(func.sum(Donation.amount), 0))
-            .where(Donation.io == DonationIO.EXPENSE)
-            .limit(limit=limit)
-        )
-
-    if not income:
-        income = 0
-
-    if not expense:
-        expense = 0
+    income = sum_recent_by_type(DonationIO.INCOME)
+    expense = sum_recent_by_type(DonationIO.EXPENSE)
 
     balance = income - expense
 
@@ -248,7 +225,7 @@ def goal_calculator(
 
         oldest_goal = chain[-1]
         range_start = oldest_goal.start_date
-        range_end = goal.end_date # min(goal.end_date or today, today) to exclude future income.
+        range_end = goal.end_date or date.today()
         chain_income = 0
 
         if range_end:

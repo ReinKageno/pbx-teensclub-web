@@ -1,10 +1,51 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Title</title>
-</head>
-<body>
-  {% include "components/developer_menu.html" %}
-</body>
-</html>
+{% extends "community/preview_base.html" %}
+{% block title %}About{% endblock %}
+{% block content %}
+<section class="preview-hero">
+  <div class="preview-wrap hero-layout">
+    <div class="hero-copy">
+      <p class="preview-kicker"><span></span> ABOUT TEENSCLUB</p>
+      <h1>By teens, for teens.</h1>
+      <p class="hero-description">We’re the youth community of Piwulang Becik, creating space for students to connect, grow, and lead together.</p>
+      <a class="preview-button" href="#our-purpose">Our purpose <span aria-hidden="true">↓</span></a>
+    </div>
+    <div class="hero-art about-art">
+      <div class="art-orbit" aria-hidden="true"></div>
+      <span class="art-spark spark-one" aria-hidden="true">✦</span>
+      <span class="art-spark spark-two" aria-hidden="true">✧</span>
+      <img src="/static/assets/img/long-cat.svg" alt="TeensClub long-cat illustration">
+    </div>
+  </div>
+</section>
+<section class="preview-wrap preview-section" id="our-purpose">
+  <div class="section-intro">
+    <p class="preview-kicker"><span></span> OUR PURPOSE</p>
+    <h2>Growing together.</h2>
+    <p>TeensClub is a place to practice leadership, build friendships, and contribute to our school community.</p>
+  </div>
+  <div class="preview-cards">
+    <article class="preview-card value-card">
+      <span class="value-number">01</span>
+      <h3>Student voices</h3>
+      <p>We make room for students to share ideas and help shape the community.</p>
+    </article>
+    <article class="preview-card value-card">
+      <span class="value-number">02</span>
+      <h3>Shared growth</h3>
+      <p>We learn from each other through collaboration, curiosity, and practice.</p>
+    </article>
+    <article class="preview-card value-card">
+      <span class="value-number">03</span>
+      <h3>Care for others</h3>
+      <p>We value kindness, respect, and small actions that make our school stronger.</p>
+    </article>
+  </div>
+</section>
+<section class="preview-wrap preview-end">
+  <div>
+    <p class="preview-kicker"><span></span> MEET THE COMMUNITY</p>
+    <h2>See what we can do together.</h2>
+  </div>
+  <a class="preview-button outline-button" href="/community">Community <span aria-hidden="true">→</span></a>
+</section>
+{% endblock %}

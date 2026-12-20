@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{% endblock %} · TeensClub</title>
+  <link rel="stylesheet" href="/static/css/default.css">
+  <link rel="stylesheet" href="/static/css/community-preview.css">
+</head>
+<body class="club-preview">
+  <header class="preview-header">
+    <div class="navbar">
+      <nav class="nav" aria-label="Main navigation">
+        <span class="logo"><a href="/">TeensClub</a></span>
+        <div class="nav-items">
+          <a href="/" class="nav-link">Home</a>
+          <a href="/community" class="nav-link" {% if page == 'community' %}aria-current="page"{% endif %}>Community</a>
+          <a href="/about" class="nav-link" {% if page == 'about' %}aria-current="page"{% endif %}>About</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+  <footer class="preview-footer">
+    <div class="preview-wrap footer-inner">
+      <div>
+        <div class="footer-brand">
+          <img src="/static/assets/img/logo-pbx.png" alt="" width="44" height="44">
+          <strong>Piwulang Becik</strong>
+        </div>
+        <p>Teen-led, school-based, community-minded.</p>
+      </div>
+      <nav aria-label="Footer navigation">
+        <a href="/">Home</a>
+        <a href="/community">Community</a>
+        <a href="/about">About</a>
+      </nav>
+    </div>
+    <div class="preview-wrap footer-note">© 2026 TeensClub <span>Design preview</span></div>
+  </footer>
+</body>
+</html>

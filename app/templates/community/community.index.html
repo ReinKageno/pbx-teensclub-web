@@ -1,10 +1,54 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Title</title>
-</head>
-<body>
-  {% include "components/developer_menu.html" %}
-</body>
-</html>
+{% extends "community/preview_base.html" %}
+{% block title %}Community{% endblock %}
+{% block content %}
+<section class="preview-hero">
+  <div class="preview-wrap hero-layout">
+    <div class="hero-copy">
+      <p class="preview-kicker"><span></span> THE COMMUNITY</p>
+      <h1>Find your people.</h1>
+      <p class="hero-description">A space for Piwulang Becik teens to connect, share ideas, and make good things happen together.</p>
+      <a class="preview-button" href="#explore">Explore activities <span aria-hidden="true">↓</span></a>
+    </div>
+    <div class="hero-art community-art">
+      <img src="/static/assets/img/community-preview.svg" alt="Illustration of three teens sharing ideas">
+    </div>
+  </div>
+</section>
+<section class="preview-wrap preview-section" id="explore">
+  <div class="section-intro">
+    <p class="preview-kicker"><span></span> GET INVOLVED</p>
+    <h2>There’s a place for you.</h2>
+    <p>Explore the kinds of things we can do together.</p>
+  </div>
+  <div class="preview-cards">
+    <article class="preview-card">
+      <div class="card-icon icon-orange" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none"><path d="M5 8.5h15a5 5 0 0 1 5 5v3a5 5 0 0 1-5 5h-8l-5 4v-4a5 5 0 0 1-3-4.6v-4.4a4 4 0 0 1 1-3Z"/><path d="M11 14h9M11 17.5h6"/></svg>
+      </div>
+      <h3>Connect &amp; share</h3>
+      <p>Meet fellow members, exchange perspectives, and keep conversations going.</p>
+    </article>
+    <article class="preview-card">
+      <div class="card-icon icon-purple" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none"><path d="M16 4v4M5.6 8.6l3 3M26.4 8.6l-3 3M4 18h4M24 18h4M11 23c0-3-4-4.5-4-9a9 9 0 0 1 18 0c0 4.5-4 6-4 9M11 24h10M13 28h6"/></svg>
+      </div>
+      <h3>Learn &amp; create</h3>
+      <p>Try workshops, develop new skills, and turn creative ideas into projects.</p>
+    </article>
+    <article class="preview-card">
+      <div class="card-icon icon-green" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none"><path d="M16 26S5 19.5 5 12.5a6 6 0 0 1 11-3.2 6 6 0 0 1 11 3.2C27 19.5 16 26 16 26Z"/><path d="M10 16h4l2-4 3 7 2-3h3"/></svg>
+      </div>
+      <h3>Make an impact</h3>
+      <p>Bring people together around school initiatives and community projects.</p>
+    </article>
+  </div>
+</section>
+<section class="preview-wrap preview-end">
+  <div>
+    <p class="preview-kicker"><span></span> OUR ROOTS</p>
+    <h2>Get to know TeensClub.</h2>
+  </div>
+  <a class="preview-button outline-button" href="/about">About us <span aria-hidden="true">→</span></a>
+</section>
+{% endblock %}
