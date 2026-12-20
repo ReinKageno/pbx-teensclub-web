@@ -11,7 +11,7 @@ from app.models.enums import NotifyLevel
 class Notification(Base):
     __tablename__ = "notifications"
 
-    id: Mapped[Uuid] = mapped_column(
+    id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
         default=uuid.uuid4,
         primary_key=True,
@@ -57,7 +57,7 @@ class NotificationStatuses(Base):
         nullable=False,
     )
 
-    notification_id: Mapped[Uuid] = mapped_column(
+    notification_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
         nullable=False,
     )

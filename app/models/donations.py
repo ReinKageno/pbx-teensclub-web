@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime
 
 from sqlalchemy import (
@@ -54,7 +55,7 @@ class Donation(Base):
     )
 
     # Optional account link; issuer remains the display name shown to users.
-    issuer_user_id: Mapped[Uuid | None] = mapped_column(
+    issuer_user_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True),
         ForeignKey(
             "identity_users.user_id",

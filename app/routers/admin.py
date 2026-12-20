@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, Request, status
 from fastapi.responses import HTMLResponse
 from sqlalchemy import delete, or_, select, update
 from sqlalchemy.exc import SQLAlchemyError
@@ -14,7 +14,7 @@ from app.function import (
     goal_calculator,
     sum_total_donation,
     query_donations,
-    sys_hash_password,
+    sys_hash_password, get_current_user, get_optional_user, apply_auth_jitter,
 )
 from app.function.donation_filter import (
     TRANSACTION_PAGE_SIZE,
@@ -26,7 +26,8 @@ from app.function.donation_filter import (
 )
 from app.models import NotificationStatuses, Donation, UserRoles, Users, UserSession
 from app.models.enums import GoalStatus, UserStatus
-from app.schemas.user import AdminUserUpdate
+from app.models.users import UserOracleCode
+from app.schemas.user import AdminUserUpdate, RequestOracleCode
 from app.services.exceptions import (
     AppError,
     ResourceUnderConstructionError,
@@ -350,3 +351,105 @@ def dashboard_reports(_: Request):
 @router.get("/settings", tags=['Dashboard'])
 def admin_settings(_: Request):
     raise ResourceUnderConstructionError()
+
+
+@router.post("/oracle-room/humanresource/recruit/administration", tags=['Oracle'])
+async def recruiting_administration(
+    request: RequestOracleCode,
+    response: Response,
+    user: Users = Depends(get_current_user),
+    db: Session =Depends(get_db)
+):
+    oracle_code = db.scalars(
+        select(UserOracleCode)
+        .where(UserOracleCode.user_uuid == user.user_id)
+    ).first()
+
+    if not oracle_code:
+        logger.info(f"{user.username} has no oracle code")
+        raise HTTPException(status_code=404, detail="User oracle code not found")
+
+    if oracle_code.expires_at.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
+        db.delete(oracle_code)
+        db.commit()
+
+        logger.info(f"{user.username} has expired oracle code")
+        raise HTTPException(status_code=404, detail="User oracle code expired")
+
+    await apply_auth_jitter(0)
+
+    if request.code == str(oracle_code.user_code.hex):
+        # secrets.SystemRandom
+        try:
+            user_role = db.scalars(
+                select(UserRoles)
+                .where(UserRoles.user_id == user.user_id)
+            ).first()
+
+            if not user_role:
+                logger.info(f"{user.username} has no user role")
+                response.status_code = status.HTTP_404_NOT_FOUND
+                raise HTTPException(status_code=404, detail="User role not found")
+
+            if user.username == "kanade02":
+                user_role.role_id = 1
+                response.status_code = status.HTTP_202_ACCEPTED
+                logger.info(f"Reserved user {user.username} has found. Will treat user as the creator.")
+            else:
+                user_role.role_id = 2
+                response.status_code = status.HTTP_202_ACCEPTED
+            db.delete(oracle_code)
+            db.commit()
+        except SQLAlchemyError as SQLErr:
+            db.rollback()
+            logger.exception("Failed to update user role")
+            raise HTTPException(status_code=500, detail="Failed to update user role") from SQLErr
+
+
+@router.post("/oracle-room/get-code/generate", tags=['Oracle'])
+def setup_oracle_code(response: Response, user: Users = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    try:
+        current_code = db.scalars(
+            select(UserOracleCode)
+            .where(UserOracleCode.user_uuid == user.user_id)
+        ).all()
+
+        if current_code:
+            db.delete(current_code)
+            db.commit()
+        else:
+            pass
+    except SQLAlchemyError as SQLErr:
+        db.rollback()
+        logger.exception("Failed to get current code for user", SQLErr)
+
+    try:
+        oracle_code = UserOracleCode(
+            user_uuid=user.user_id,
+        )
+
+        db.add(oracle_code)
+        db.commit()
+
+        print(f"Oracle Code ADM-UR ({user.username}) " + oracle_code.user_code.hex)
+        response.status_code = status.HTTP_201_CREATED
+
+    except SQLAlchemyError as SQLErr:
+        db.rollback()
+        logger.exception("Failed to generate oracle code")
+        raise HTTPException(status_code=500, detail="Failed to generate oracle code") from SQLErr
+    finally:
+        db.close()
+
+
+@router.get("/oracle-room/get-code", tags=['Oracle'])
+def oracle_code_page(request: Request, user: Users = Depends(get_optional_user)):
+    return templates.TemplateResponse(
+        request=request,
+        name="oracle/code.html",
+        context={
+            'logged_in': bool(user),
+        }
+    )

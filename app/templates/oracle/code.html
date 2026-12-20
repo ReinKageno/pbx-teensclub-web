@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b2b">
+  <title>Oracle Code | Teens Club</title>
+  <link rel="stylesheet" href="/static/css/oracle.css">
+  <script src="/static/js/oracle.js" defer></script>
+</head>
+<body>
+<div class="code-shell">
+  <header class="hud-header">
+    <a class="hud-brand" href="/" aria-label="Teens Club, beranda">
+      <svg class="brand-symbol" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M4 27 8 19h8l3-9h8l4 9h5l-3 10H9Z" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M19 10h8l4 9H16zm-9 13h21M12 32h18" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M23 10V5" stroke="currentColor" stroke-width="2"/>
+      </svg>
+      <span>TEENS CLUB <small>COMMUNITY | Oracle</small></span>
+    </a>
+    <a class="back-link" href="/"><span aria-hidden="true">←</span> Back</a>
+  </header>
+
+  <main class="oracle-layout">
+    <section class="hero" aria-labelledby="page-title">
+      <p class="eyebrow"><span class="signal-dot"></span> ROOT INTELLIGENCE</p>
+      <h1 id="page-title">RI<br><span>SYSTEM.</span></h1>
+
+      <figure class="landship-figure">
+        <img src="/static/assets/img/reward-landship.svg"
+             alt="RI's large scale landship to explor the unexplored knowledge">
+        <figcaption class="figure-caption"><span>ADM-UR / 01</span> <span>RI · DECK</span></figcaption>
+      </figure>
+    </section>
+
+    <section class="terminal-frame" aria-labelledby="form-title">
+      <div class="terminal">
+        <div class="terminal-top"><span>RI TERMINAL</span><span class="terminal-lights" aria-hidden="true">▪ ▪
+          ▪</span></div>
+        <div class="terminal-content">
+          <p class="section-index">> Accessing terminal . . .</p>
+          <h2 id="form-title">ORACLE CODE</h2>
+          <p class="panel-copy">Administration code by Oracle.</p>
+          <form id="oracle-code-form">
+            <label for="oracle-code">Extract Code</label>
+            <input id="oracle-code" name="code" type="text" placeholder="Enter" maxlength="40"
+                   autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="code-help"
+                   required {% if not logged_in %}disabled{% endif %}>
+            <button class="oracle-action" type="submit" {% if not logged_in %}disabled{% endif %}>Transmit Code <span
+                    aria-hidden="true">↗</span></button>
+            <p class="oracle-code-status" id="code-status" role="status" aria-live="polite"></p>
+          </form>
+            {% if logged_in %}
+              <aside class="debug-panel" aria-labelledby="debug-title">
+                <div class="debug-heading"><span class="debug-tag">SERVER | RI-01</span>
+                  <h3 id="debug-title">Generate Code</h3></div>
+                <p>Generate a secret code that might no one can know.<br>Only for those who can reach it.</p>
+                <button class="debug-button" type="button" id="get-code"><span aria-hidden="true">＋</span> Generate</button>
+                <div class="generated-code" id="generated-code" hidden>
+                  <code id="code-message"></code>
+                </div>
+              </aside>
+            {% endif %}
+          <noscript><p class="panel-copy">Activate JavaScript to talk to the server.</p></noscript>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="hud-footer"><span>TEENS CLUB | Oracle | Kanade</span><span>2026</span></footer>
+</div>
+</body>
+</html>

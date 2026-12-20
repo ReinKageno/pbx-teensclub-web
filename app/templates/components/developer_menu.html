@@ -1,0 +1,172 @@
+{# Include once per page. Override developer_menu_links with a list of label/href dictionaries. #}
+{% set menu_links = developer_menu_links | default([
+  {"label": "Home", "href": "/"},
+  {"label": "Community", "href": "/community"},
+  {"label": "About", "href": "/about"},
+  {"label": "Register", "href": "/register"},
+  {"label": "Login", "href": "/login"},
+  {"label": "Logout", "href": "/user/logout"},
+  {"label": "Create Donation", "href": "/donation/new"},
+  {"label": "Oracle Code", "href": "/admin/oracle-room/get-code"},
+  {"label": "Admin - Dashboard", "href": "/admin/dashboard"}
+]) %}
+<div data-developer-menu>
+  <template>
+    <style>
+        :host {
+            all: initial;
+            position: fixed;
+            right: 20px;
+            bottom: 20px;
+            z-index: 1000;
+            color: #e8edf5;
+            font: 14px/1.5 system-ui, sans-serif;
+            color-scheme: dark;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        button, a {
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+            border: 1px solid #475569;
+            color: #e8edf5;
+            background: #182233;
+        }
+
+        .trigger {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border-radius: 999px;
+            box-shadow: 0 4px 16px #0003;
+            font-weight: 600;
+        }
+
+        dialog {
+            width: max(420px, calc(50dvw));
+            max-height: calc(80dvh);
+            padding: 20px;
+            border: 1px solid #475569;
+            border-radius: 16px;
+            background: #111827;
+            color: #e8edf5;
+            box-shadow: 0 16px 48px #0005;
+            overflow-y: scroll;
+            scrollbar-width: none;
+        }
+
+        @supports (scrollbar-color: auto) {
+            dialog::-webkit-scrollbar {}
+        }
+
+        dialog::backdrop {
+            background: #0f172a80;
+        }
+
+        .heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        h2 {
+            margin: 0;
+            font-size: 20px;
+            line-height: 1.3;
+        }
+
+        .close {
+            border-radius: 8px;
+            padding: 6px 12px;
+        }
+
+        nav {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 8px;
+        }
+
+        a {
+            display: block;
+            padding: 10px 12px;
+            color: #e8edf5;
+            text-decoration: none;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            background: #1e293b;
+            overflow-wrap: anywhere;
+        }
+
+        a:hover, button:hover {
+            background: #334155;
+        }
+
+        a:focus-visible, button:focus-visible {
+            outline: 2px solid #93c5fd;
+            outline-offset: 2px;
+        }
+
+        a[aria-current="page"] {
+            border-color: #93c5fd;
+        }
+
+        @media (max-width: 480px) {
+            :host {
+                right: 12px;
+                bottom: 12px;
+            }
+        }
+    </style>
+    <button class="trigger" type="button" aria-haspopup="dialog">
+      <span aria-hidden="true">&lt;/&gt;</span> Developer menu
+    </button>
+    <dialog aria-labelledby="developer-menu-title">
+      <div class="heading">
+        <h2 id="developer-menu-title">Developer menu</h2>
+        <button class="close" type="button" autofocus>Close</button>
+      </div>
+      <nav aria-label="Developer navigation">
+        {% for link in menu_links %}
+          <a href="{{ link.href | e }}">{{ link.label | e }}</a>
+        {% else %}
+          <span>No pages configured.</span>
+        {% endfor %}
+      </nav>
+    </dialog>
+  </template>
+</div>
+<script>
+    (() => {
+        const host = document.currentScript.previousElementSibling;
+        const template = host.querySelector("template");
+        const root = host.attachShadow({mode: "open"});
+        root.append(template.content.cloneNode(true));
+        template.remove();
+        const trigger = root.querySelector(".trigger");
+        const dialog = root.querySelector("dialog");
+        trigger.addEventListener("click", () => dialog.showModal());
+        root.querySelector(".close").addEventListener("click", () => dialog.close());
+        dialog.addEventListener("click", (event) => {
+            if (event.target !== dialog) return;
+            const bounds = dialog.getBoundingClientRect();
+            if (event.clientX < bounds.left || event.clientX > bounds.right ||
+                event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+        });
+        dialog.addEventListener("close", () => trigger.focus());
+        root.querySelectorAll("a").forEach((link) => {
+            const url = new URL(link.href);
+            if (url.origin === location.origin && url.pathname === location.pathname) {
+                link.setAttribute("aria-current", "page");
+            }
+        });
+    })();
+</script>

@@ -1,3 +1,5 @@
+import uuid
+
 from sqlalchemy import ForeignKey, Integer, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -33,7 +35,7 @@ class Permissions(Base):
 class UserRoles(Base):
     __tablename__ = "authorization_user_roles"
 
-    user_id: Mapped[Uuid] = mapped_column(
+    user_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
         ForeignKey("identity_users.user_id"),
         primary_key=True,

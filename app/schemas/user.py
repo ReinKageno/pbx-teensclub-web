@@ -27,3 +27,6 @@ class AdminUserUpdate(BaseModel):
         return value.strip()
 
     model_config = ConfigDict(extra="forbid")
+
+class RequestOracleCode(BaseModel):
+    code: str

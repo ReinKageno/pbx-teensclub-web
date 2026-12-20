@@ -6,15 +6,16 @@ from contextlib import asynccontextmanager
 from os import environ
 
 import uvicorn
+from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import make_url
 
-from alembic import command
 from app import templates
 from app.function.donation_services import schedule_update_goal
 from app.function.frontend import rupiah
+from app.function.oracle import code_clear_schedule
 from app.routers import admin, application, goal, pages, donations, users
 from app.services.exceptions import (
     UnableToFetchIPAddressError,
@@ -34,12 +35,16 @@ async def lifespan(_: FastAPI):
     configure_logging(args.debug)
 
     stop_event = asyncio.Event()
-    updater_task = asyncio.create_task(schedule_update_goal(60, stop_event))
+    updater_task = [
+        asyncio.create_task(schedule_update_goal(60, stop_event)),
+        asyncio.create_task(code_clear_schedule(720, stop_event)),
+    ]
     try:
         yield
     finally:
         stop_event.set()
-        await updater_task
+        for task in updater_task:
+            await task
 
 
 app = FastAPI(

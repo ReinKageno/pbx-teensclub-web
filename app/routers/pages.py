@@ -12,6 +12,10 @@ def homepage(request: Request):
         name="index.html"
     )
 
+@router.get("/contact")
+def contact_page(request: Request):
+    return templates.TemplateResponse(request=request, name="community/contact.html")
+
 @router.get("/community")
 def page_community(_: Request):
     logger.info("'community' page is unavailable")

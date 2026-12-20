@@ -1,7 +1,15 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 
-from sqlalchemy import DateTime, Enum, Identity, String, UniqueConstraint, Uuid, func
+from sqlalchemy import (
+    DateTime,
+    Enum,
+    Identity,
+    String,
+    UniqueConstraint,
+    Uuid,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
@@ -21,7 +29,7 @@ class Users(Base):
         autoincrement=True,
     )
 
-    user_id: Mapped[Uuid] = mapped_column(
+    user_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
         primary_key=True,
         default=uuid.uuid4,
@@ -67,7 +75,7 @@ class Users(Base):
 class UserSession(Base):
     __tablename__ = "auth_session"
 
-    id: Mapped[Uuid] = mapped_column(
+    id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
         default=uuid.uuid4,
         primary_key=True,
@@ -99,4 +107,35 @@ class UserSession(Base):
 
     max_expires_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
+    )
+
+class UserOracleCode(Base):
+    __tablename__ = "oracle_code"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        default=uuid.uuid4,
+        primary_key=True,
+    )
+
+    user_uuid: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        nullable=False,
+    )
+
+    user_code: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        default=uuid.uuid4,
+        primary_key=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+    )
+
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc) + timedelta(minutes=5)
     )
