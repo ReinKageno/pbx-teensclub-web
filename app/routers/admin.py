@@ -9,17 +9,17 @@ from sqlalchemy.orm import Session
 
 from app import templates, logger
 from app.database.session import get_db
-from app.function import (
+from app.functions import (
     get_current_admin,
     goal_calculator,
     sum_total_donation,
     query_donations,
     sys_hash_password, get_current_user, get_optional_user, apply_auth_jitter,
 )
-from app.function.donation_filter import (
+from app.functions.donation_filter import (
     TRANSACTION_PAGE_SIZE,
     filtered_donations,
-    linked_issuer_donations,
+    linked_reporter_donations,
     modified_by_usernames,
     monthly_income_expense_chart,
     order_donations,
@@ -65,14 +65,16 @@ def admin_dashboard(
     modified_by_registered_users = set()
     total_incomes = total_expenses = balance = -1
     try:
-        _linked_issuer_donations = linked_issuer_donations(donations[:TRANSACTION_PAGE_SIZE])
+        _linked_reporter_donations = linked_reporter_donations(
+            donations[:TRANSACTION_PAGE_SIZE],
+        )
         _modified_by_usernames, modified_by_registered_users = modified_by_usernames(db, donations)
 
         total_incomes, total_expenses, balance = sum_total_donation(db)
 
     except AppError:
         logger.exception("Failed to fetch total amount of donations.")
-        _linked_issuer_donations = set()
+        _linked_reporter_donations = set()
 
     finally:
         summary = {
@@ -87,7 +89,7 @@ def admin_dashboard(
         "donations": donations,
         "modified_by_usernames": _modified_by_usernames,
         "modified_by_registered_users": modified_by_registered_users,
-        "linked_issuer_donations": _linked_issuer_donations,
+        "linked_reporter_donations": _linked_reporter_donations,
         "donations_error": donations_error,
         "current_user": {"display_name": user.username, "role": "Administrator"},
         "chart_data": chart_data,
@@ -119,13 +121,15 @@ def dashboard_donations(
             .all()
         )
         _modified_by_usernames, modified_by_registered_users = modified_by_usernames(db, donations)
-        _linked_issuer_donations = linked_issuer_donations(donations[:TRANSACTION_PAGE_SIZE])
+        _linked_reporter_donations = linked_reporter_donations(
+            donations[:TRANSACTION_PAGE_SIZE],
+        )
     except DonationProcessingError:
         logger.exception("Failed to process dashboard donations.")
         donations = []
         _modified_by_usernames = {}
         modified_by_registered_users = set()
-        _linked_issuer_donations = set()
+        _linked_reporter_donations = set()
         total_donations = 0
         filter_errors = []
         donations_error = True
@@ -134,7 +138,7 @@ def dashboard_donations(
         "donations": donations,
         "modified_by_usernames": _modified_by_usernames,
         "modified_by_registered_users": modified_by_registered_users,
-        "linked_issuer_donations": _linked_issuer_donations,
+        "linked_reporter_donations": _linked_reporter_donations,
         "total_donations": total_donations,
         "has_more_donations": total_donations > len(donations),
         "donations_error": donations_error,
@@ -174,7 +178,7 @@ def dashboard_donations_more(
         "donations": donations[:TRANSACTION_PAGE_SIZE],
         "modified_by_usernames": _modified_by_usernames,
         "modified_by_registered_users": modified_by_registered_users,
-        "linked_issuer_donation": linked_issuer_donations(
+        "linked_reporter_donations": linked_reporter_donations(
             donations[:TRANSACTION_PAGE_SIZE],
         ),
     }
@@ -219,7 +223,7 @@ def dashboard_goals(
 
 
 def _get_managed_user(user_uuid: UUID, db: Session) -> Users:
-    user = db.scalar(select(Users).where(Users.user_id == user_uuid))
+    user = db.scalar(select(Users).where(Users.user_uuid == user_uuid))
     if user is None:
         logger.debug("User not found", user)
         raise HTTPException(status_code=404, detail="User not found")
@@ -251,7 +255,7 @@ def dashboard_users(
             "current_user": {
                 "display_name": admin.username,
                 "role": "Administrator",
-                "user_id": admin.user_id,
+                "user_id": admin.user_uuid,
             },
             "current_year": datetime.now(timezone.utc).year,
         },
@@ -270,16 +274,19 @@ def update_user(
     if not updates:
         raise HTTPException(status_code=422, detail="Provide at least one field to update")
 
-    if updates.get("status") == UserStatus.SUSPENDED and user.user_id == admin.user_id:
+    if updates.get(
+            "status",
+    ) == UserStatus.SUSPENDED and user.user_uuid == admin.user_uuid:
         raise HTTPException(status_code=409, detail="You cannot suspend your own administrator account")
 
     username = updates.get("username")
     if username is not None:
         if not username:
             raise HTTPException(status_code=422, detail="Username cannot be blank")
-        duplicate = db.scalar(select(Users.user_id).where(
+        duplicate = db.scalar(
+            select(Users.user_uuid).where(
             Users.username == username,
-            Users.user_id != user.user_id,
+                Users.user_uuid != user.user_uuid,
         ))
         if duplicate is not None:
             raise HTTPException(status_code=409, detail="Username is already used")
@@ -305,7 +312,7 @@ def update_user(
         raise HTTPException(status_code=500, detail="Unable to update user") from None
 
     response = {
-        "user_id": user.user_id,
+        "user_id": user.user_uuid,
         "username": user.username,
         "display_name": user.display_name,
         "status": user.status,
@@ -320,20 +327,22 @@ def delete_user(
     db: Session = Depends(get_db),
 ):
     user = _get_managed_user(user_uuid, db)
-    if user.user_id == admin.user_id:
+    if user.user_uuid == admin.user_uuid:
         raise HTTPException(status_code=409, detail="You cannot delete your own administrator account")
 
     try:
         # Preserve financial history while removing links to the deleted account.
         db.execute(update(Donation).where(
-            Donation.issuer_user_id == user.user_id,
-        ).values(issuer_user_id=None))
+            Donation.reporter_uuid == user.user_uuid,
+        ).values(reporter_uuid=None)
+        )
         db.execute(update(Donation).where(
-            Donation.last_modified_by_user_id == user.user_id,
-        ).values(last_modified_by_user_id=None))
+            Donation.last_modified_by_uuid == user.user_uuid,
+        ).values(last_modified_by_uuid=None)
+        )
         db.execute(delete(NotificationStatuses).where(NotificationStatuses.user_id == user.id))
         db.execute(delete(UserSession).where(UserSession.user_id == user.id))
-        db.execute(delete(UserRoles).where(UserRoles.user_id == user.user_id))
+        db.execute(delete(UserRoles).where(UserRoles.user_uuid == user.user_uuid))
         db.delete(user)
         db.commit()
         logger.info(f"{admin.username} deleted user {user_uuid}")
@@ -362,7 +371,7 @@ async def oracle_recruit(
 ):
     oracle_code = db.scalars(
         select(UserOracleCode)
-        .where(UserOracleCode.user_uuid == user.user_id)
+        .where(UserOracleCode.user_uuid == user.user_uuid)
     ).first()
 
     if not oracle_code:
@@ -383,7 +392,7 @@ async def oracle_recruit(
         try:
             user_role = db.scalars(
                 select(UserRoles)
-                .where(UserRoles.user_id == user.user_id)
+                .where(UserRoles.user_uuid == user.user_uuid)
             ).first()
 
             if not user_role:
@@ -415,7 +424,7 @@ def setup_oracle_code(response: Response, user: Users = Depends(get_current_user
     try:
         current_code = db.scalars(
             select(UserOracleCode)
-            .where(UserOracleCode.user_uuid == user.user_id)
+            .where(UserOracleCode.user_uuid == user.user_uuid)
         ).all()
 
         if current_code:
@@ -429,7 +438,7 @@ def setup_oracle_code(response: Response, user: Users = Depends(get_current_user
 
     try:
         oracle_code = UserOracleCode(
-            user_uuid=user.user_id,
+            user_uuid=user.user_uuid,
         )
 
         db.add(oracle_code)

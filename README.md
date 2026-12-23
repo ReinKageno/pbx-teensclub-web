@@ -133,7 +133,11 @@ On Ubuntu, use `pbxteensclub_user` and the password you set above instead of `po
 
 Add your Midtrans **Server Key** and **Client Key** to `.env` as `MIDTRANS_SERVER_KEY` and `MIDTRANS_CLIENT_KEY`. Set `MIDTRANS_IS_PRODUCTION=false` while using sandbox keys, and change it to `true` only when using production keys. The donation form uses Snap Checkout in a popup.
 
-In Midtrans Merchant Administration, configure the payment notification URL as `https://<your-public-domain>/donation/midtrans/notification`. Midtrans calls this endpoint to confirm or cancel donations; it must be reachable from Midtrans over HTTPS. The server validates each notification signature before changing donation status.
+In Midtrans Merchant Administration, configure the payment notification URL as
+`https://<your-public-domain>/donation/midtrans/notification`. Midtrans calls this endpoint to confirm or cancel donations; it must be
+reachable from Midtrans over HTTPS. The server validates each notification signature before changing donation status. The listener checks
+the current transaction status with Midtrans to handle delayed or repeated notifications. Failed updates return an error so Midtrans can
+retry. Full refunds and chargebacks mark the donation cancelled. The current donation model does not track partial refunds separately.
 
 ### Apply database migrations
 

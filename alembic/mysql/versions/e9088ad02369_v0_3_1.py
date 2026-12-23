@@ -1,4 +1,4 @@
-"""v0.3.2
+"""v0.3.1
 
 Revision ID: e9088ad02369
 Revises: d16a42f794cb

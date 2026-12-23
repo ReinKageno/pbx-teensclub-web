@@ -39,7 +39,7 @@
 .eyebrow {
     margin-bottom: .75rem;
     color: #9c5422;
-    font-family: var(--family-font-montserrat);
+    font-family: var(--family-font-montserrat), sans-serif;
     font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: .13em;
@@ -49,7 +49,7 @@
 .donation-intro h1 {
     max-width: 12ch;
     margin-bottom: 1rem;
-    font-family: var(--family-font-montserrat);
+    font-family: var(--family-font-montserrat), sans-serif;
     font-size: clamp(2.5rem, 5vw, 4.25rem);
     line-height: 1.05;
     letter-spacing: -.045em;
@@ -105,7 +105,7 @@
 
 .card-heading h2 {
     margin-bottom: .35rem;
-    font-family: var(--family-font-montserrat);
+    font-family: var(--family-font-montserrat), sans-serif;
     font-size: 1.45rem;
 }
 
@@ -480,13 +480,13 @@ button.group-label.group-label-active::before {
 /*noinspection ALL*/
 .tooltip .tooltip-text {
     visibility: hidden;
-    width: max-content;
-    max-width: 250px;
+    width: fit-content;
+    max-width: 400px;
     background-color: #333;
     color: #fff;
     text-align: center;
     border-radius: 6px;
-    padding: 8px 2px;
+    padding: 16px 16px;
     position: absolute;
     z-index: 1;
     font-weight: normal;
@@ -523,7 +523,7 @@ button.group-label.group-label-active::before {
     background: #fffdfa;
     color: var(--text-color);
     box-shadow: 0 12px 28px rgba(25, 20, 16, .2);
-    font-family: var(--family-font-arial);
+    font-family: var(--family-font-arial), sans-serif;
 }
 
 .prototype-notice::backdrop {
@@ -549,7 +549,7 @@ button.group-label.group-label-active::before {
     border-radius: 50%;
     background: #ffb9ac;
     color: #a12408;
-    font-family: var(--family-font-montserrat);
+    font-family: var(--family-font-montserrat), sans-serif;
     font-size: 1.5rem;
     font-weight: 800;
 }
@@ -557,7 +557,7 @@ button.group-label.group-label-active::before {
 .prototype-notice-label {
     margin-bottom: .4rem;
     color: #a12408;
-    font-family: var(--family-font-montserrat);
+    font-family: var(--family-font-montserrat), sans-serif;
     font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: .1em;
@@ -566,7 +566,7 @@ button.group-label.group-label-active::before {
 
 .prototype-notice h2 {
     margin-bottom: .65rem;
-    font-family: var(--family-font-montserrat);
+    font-family: var(--family-font-montserrat), sans-serif;
     font-size: clamp(1.5rem, 5vw, 1.9rem);
     line-height: 1.2;
 }

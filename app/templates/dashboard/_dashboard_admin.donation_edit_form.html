@@ -3,12 +3,18 @@
 </div>
 <form class="donation-edit-form" id="donation-edit-form" hidden>
     <p class="eyebrow">EDIT TRANSACTION</p>
-    <label>Issuer<input class="form-control" name="issuer" type="text" maxlength="50" required>
-        <small class="issuer-account-note" hidden>This issuer is linked to a user account and cannot be changed.</small>
+  <label>Reporter<input class="form-control" name="reporter" type="text" maxlength="50" placeholder="Reporter" required>
+    <small class="reporter-account-note" hidden>This reporter is linked to a user account and cannot be changed.</small>
     </label>
-    <label>Amount<input class="form-control" name="amount" type="number" min="0" step="1" required></label>
-    <label>Description<textarea class="form-control" name="description" maxlength="500" rows="3"></textarea></label>
-    <label>Payment method<input class="form-control" name="payment_method" type="text" maxlength="50"></label>
+  <label>Amount<input class="form-control" name="amount" type="number" min="0" step="1" placeholder="Amount" required></label>
+  <label>Message<textarea class="form-control" name="description" maxlength="500" rows="3" placeholder="Enter a message"></textarea></label>
+  <label>Payment method<select class="form-select" name="payment_method">
+    <option value="">Not specified</option>
+    <option value="bank_transfer">Bank transfer</option>
+    <option value="e_wallet">E-wallet</option>
+    <option value="qris">QRIS</option>
+    <option value="cash">Cash</option>
+  </select></label>
     <label>Type<select class="form-select" name="io" required>
             <option value="" disabled selected>Select type</option>
             <option value="income">Income</option>

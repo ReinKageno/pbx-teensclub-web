@@ -82,7 +82,7 @@ def filtered_donations(db: Session, q: str):
         term = f"%{plain_query}%"
         search_conditions: list[ColumnElement[bool]] = [
             Donation.description.ilike(term),
-            Donation.issuer.ilike(term),
+            Donation.reporter.ilike(term),
             Donation.payment_method.ilike(term),
             Donation.handler.ilike(term),
         ]
@@ -93,7 +93,7 @@ def filtered_donations(db: Session, q: str):
 
     name = parsed_filters.get("name", "")
     if name:
-        query = query.filter(Donation.issuer.ilike(f"%{name}%"))
+        query = query.filter(Donation.reporter.ilike(f"%{name}%"))
 
     donation_type = parsed_filters.get("type", "").lower()
     if donation_type:
@@ -151,12 +151,12 @@ def order_donations(query, sort: str):
     return query.order_by(Donation.created_at.desc(), Donation.inx.desc())
 
 
-def linked_issuer_donations(donations: list[Donation]) -> set[int]:
+def linked_reporter_donations(donations: list[Donation]) -> set[int]:
     """Return donations linked to an account by server-assigned ID."""
     return {
         donation.inx
         for donation in donations
-        if donation.issuer_user_id
+        if donation.reporter_uuid
     }
 
 
@@ -168,9 +168,9 @@ def modified_by_usernames(
     candidate_ids = set()
     legacy_id_donations = set()
     for donation in donations:
-        if donation.last_modified_by_user_id:
+        if donation.last_modified_by_uuid:
             try:
-                candidate_ids.add(UUID(donation.last_modified_by_user_id))
+                candidate_ids.add(donation.last_modified_by_uuid)
             except (ValueError, TypeError, AttributeError):
                 continue
         elif donation.last_modified_by:
@@ -182,19 +182,19 @@ def modified_by_usernames(
             legacy_id_donations.add(donation.inx)
 
     usernames = {
-        user_id: username
-        for user_id, username in db.query(Users.user_id, Users.username)
-        .filter(Users.user_id.in_(candidate_ids))
+        user_uuid: username
+        for user_uuid, username in db.query(Users.user_uuid, Users.username)
+        .filter(Users.user_uuid.in_(candidate_ids))
         .all()
     } if candidate_ids else {}
 
     labels = {}
     registered_user_donations = set()
     for donation in donations:
-        modifier_id = donation.last_modified_by_user_id
+        modifier_id = donation.last_modified_by_uuid
         if modifier_id:
             try:
-                modifier_id = UUID(modifier_id)
+                modifier_id = modifier_id
             except (ValueError, TypeError, AttributeError):
                 modifier_id = None
             username = usernames.get(modifier_id) if modifier_id else None

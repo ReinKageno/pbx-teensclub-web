@@ -14,6 +14,10 @@
 .preview-header .navbar { min-height: var(--nav-height); }
 .preview-header .nav { max-width: 1120px; min-height: var(--nav-height); }
 .preview-header .nav-items { width: min(420px, 52%); }
+
+.preview-header .nav-items.has-donations {
+    width: min(480px, 60%);
+}
 .preview-header .nav-link { color: #392415; position: relative; font-weight: 600; }
 .preview-header .nav-link[aria-current="page"]::after {
     content: ""; position: absolute; bottom: 0; left: 22%; right: 22%;
@@ -131,6 +135,10 @@
     .preview-header .nav { width: calc(100% - 1.5rem); }
     .preview-header .logo a { font-size: 1.15rem; }
     .preview-header .nav-items { width: 60%; }
+
+    .preview-header .nav-items.has-donations {
+        width: 68%;
+    }
     .preview-header .nav-link { font-size: .8rem; }
 }
 @media (prefers-reduced-motion: reduce) {

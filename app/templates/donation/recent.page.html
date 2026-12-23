@@ -1,0 +1,57 @@
+{% extends "community/preview_base.html" %}
+{% block title %}Recent donations{% endblock %}
+{% block page_styles %}
+  <link rel="stylesheet" href="/static/css/recent-donations.css">
+{% endblock %}
+{% block content %}
+  <section class="preview-hero donations-hero">
+    <div class="preview-wrap donations-hero-inner">
+      <div>
+        <p class="preview-kicker"><span></span> COMMUNITY FUNDS</p>
+        <h1>Recent donations.</h1>
+        <p class="hero-description">A look at the confirmed contributions supporting our school community.</p>
+        <a class="preview-button" href="/donation/new">Make a donation <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="donations-art" aria-hidden="true">
+        <svg viewBox="0 0 220 160" fill="none">
+          <path d="M29 130h162" stroke="#694321" stroke-width="3" stroke-linecap="round"></path>
+          <path d="M56 45h79v80l-9-6-10 6-10-6-10 6-10-6-10 6-10-6-10 6Z" fill="#fff3df" stroke="#694321" stroke-width="3"
+                stroke-linejoin="round"></path>
+          <path d="M72 63h46M72 76h35M72 89h24" stroke="#b77c43" stroke-width="3" stroke-linecap="round"></path>
+          <path d="M121 106v13c0 6 13 11 29 11s29-5 29-11v-13" fill="#ef9b42" stroke="#694321" stroke-width="3"></path>
+          <ellipse cx="150" cy="106" rx="29" ry="11" fill="#ffd18c" stroke="#694321" stroke-width="3"></ellipse>
+          <path d="M121 96v10c0 6 13 11 29 11s29-5 29-11V96" fill="#ef9b42" stroke="#694321" stroke-width="3"></path>
+          <ellipse cx="150" cy="96" rx="29" ry="11" fill="#ffd18c" stroke="#694321" stroke-width="3"></ellipse>
+          <path d="m160 43 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="#fff3df" stroke="#694321" stroke-width="2.5" stroke-linejoin="round"></path>
+        </svg>
+      </div>
+    </div>
+  </section>
+  <section class="preview-wrap preview-section donation-list-section" aria-labelledby="donation-list-title">
+    <div class="section-intro">
+      <p class="preview-kicker"><span></span> DONATION ACTIVITY</p>
+      <h2 id="donation-list-title">Contribution list</h2>
+      <p>Newest contributions appear first.</p>
+    </div>
+    <div class="donation-table-wrap" id="donation-table-wrap" hidden>
+      <table class="donation-list">
+        <thead>
+        <tr>
+          <th scope="col">Contributor</th>
+          <th scope="col">Amount</th>
+          <th scope="col">Date</th>
+        </tr>
+        </thead>
+        <tbody id="donation-rows"></tbody>
+      </table>
+    </div>
+    <div class="donation-list-actions">
+      <p id="donation-message" role="status" aria-live="polite">Loading donations…</p>
+      <button class="preview-button" id="load-donations" type="button" hidden>Load 50 more</button>
+    </div>
+    <noscript><p>JavaScript is needed to load the list. <a href="/donation/recent/data">View the donation data</a>.</p></noscript>
+  </section>
+{% endblock %}
+{% block page_scripts %}
+  <script src="/static/js/recent-donations.js" defer></script>
+{% endblock %}

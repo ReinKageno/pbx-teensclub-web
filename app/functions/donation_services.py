@@ -1,16 +1,28 @@
 
 import asyncio
 from datetime import date, datetime, timedelta
+from typing import Literal
 
 from fastapi import Depends
 from sqlalchemy import func, select, case, or_
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal, get_db
+from app.dependencies.donation import DonationType
 from app.models import Donation, Goal
 from app.models.enums import GoalStatus, DonationStatus, DonationIO
 from app.services import AppError
 from app.services.exceptions import ResourceNotFoundError
+
+
+def min_donation_amount(
+    amount: int,
+    payment_method: DonationType,
+) -> bool:
+    if amount >= payment_method.min_amount:
+        return True
+    else:
+        return False
 
 
 def query_donations(limit: int = 10, db: Session = Depends(get_db)):

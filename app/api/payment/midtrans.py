@@ -1,31 +1,16 @@
-"""Small Midtrans Snap helpers used by the donation checkout."""
-
 import hashlib
 import hmac
-import os
 
 import midtransclient
-from dotenv import load_dotenv
 
-load_dotenv()
-
-
-def midtrans_is_production() -> bool:
-    return os.getenv("MIDTRANS_IS_PRODUCTION", "false").lower() == "true"
-
-
-def midtrans_client_key() -> str | None:
-    return os.getenv("MIDTRANS_CLIENT_KEY")
+from app.core import app_config
 
 
 def _snap_client() -> midtransclient.Snap:
-    server_key = os.getenv("MIDTRANS_SERVER_KEY")
-    if not server_key:
-        raise RuntimeError("Midtrans is not configured")
     return midtransclient.Snap(
-        is_production=midtrans_is_production(),
-        server_key=server_key,
-        client_key=midtrans_client_key(),
+        is_production=app_config.midtrans_production,
+        server_key=app_config.midtrans_server_key,
+        client_key=app_config.midtrans_client_key,
     )
 
 
@@ -35,7 +20,6 @@ def create_snap_transaction(
     name: str,
     enabled_payments: list[str],
 ) -> str:
-    """Create a Snap token without exposing the server key to the browser."""
     result = _snap_client().create_transaction({
         "transaction_details": {
             "order_id": order_id,
@@ -53,13 +37,11 @@ def create_snap_transaction(
 
 
 def get_midtrans_transaction_status(order_id: str) -> dict:
-    """Fetch the current payment outcome from Midtrans."""
     return _snap_client().transactions.status(order_id)
 
 
 def verify_notification_signature(payload: dict) -> bool:
-    """Check Midtrans' documented SHA-512 notification signature."""
-    server_key = os.getenv("MIDTRANS_SERVER_KEY")
+    server_key = app_config.midtrans_server_key
     order_id = payload.get("order_id")
     status_code = payload.get("status_code")
     gross_amount = payload.get("gross_amount")

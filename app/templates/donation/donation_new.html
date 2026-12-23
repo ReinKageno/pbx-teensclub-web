@@ -97,20 +97,20 @@
               <!--suppress XmlDuplicatedId -->
               <input class="form-control name-readonly color-muted" id="donor-name" type="text"
                      value="{{ user.username }}" readonly aria-describedby="name-help">
-              <input type="hidden" id="admin-default-issuer" name="issuer" value="{{ user.username }}">
+              <input type="hidden" id="admin-default-issuer" name="reporter" value="{{ user.username }}">
               <!--suppress XmlDuplicatedId -->
               <small class="field-help" id="name-help">Nama donatur menggunakan tampilan akunmu.</small>
             </div>
             <div class="alternate-name-field" id="alternate-name-field" hidden>
               <!--suppress HtmlFormInputWithoutLabel -->
-              <input class="form-control" id="alternate-name" name="issuer" type="text" maxlength="40"
+              <input class="form-control" id="alternate-name" type="text" maxlength="40"
                      autocomplete="name"
                      placeholder="Masukkan nama lain" disabled>
               <small class="field-help">Nama ini akan menjadi nama donatur.</small>
             </div>
             <div class="d-inline">
               <label class="alternate-name-toggle" for="use-alternate-name">
-                <input id="use-alternate-name" type="checkbox" aria-controls="alternate-name-field">
+                <input id="use-alternate-name" name="use_alternate_name" type="checkbox" aria-controls="alternate-name-field">
                 <span>Atas namakan donatur</span>
                 <!-- Info (i) circle -->
               </label>
@@ -119,8 +119,9 @@
                   <path fill-rule="evenodd" clip-rule="evenodd"
                         d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm0 5a1.25 1.25 0 1 1 0 2.5A1.25 1.25 0 0 1 12 7zm1 10h-2v-6h2v6z"></path>
                 </svg>
-                <div class="tooltip-text">
-                  Enable this will skip payment step and TeensClub server will record it directly!
+                <div class="tooltip-text" style="min-width: 240px">
+                  Enable this will not skip the payment step, you still need to pay up the donation! <br><br>
+                  To skip the payment set the donation type or donation status other than default one.
                 </div>
               </div>
             </div>
@@ -128,12 +129,12 @@
             <!--suppress XmlDuplicatedId -->
             <input class="form-control name-readonly color-muted" id="donor-name" type="text"
                    value="{{ user.display_name }}" autocomplete="display_name" disabled aria-describedby="name-help">
-            <input type="hidden" name="issuer" value="{{ user.display_name }}">
+            <input type="hidden" name="reporter" value="{{ user.display_name }}">
             <!--suppress XmlDuplicatedId -->
             <small class="field-help" id="name-help">Nama donatur mengikuti nama tampilan akunmu.</small>
           {% else %}
             <!--suppress XmlDuplicatedId -->
-            <input class="form-control" id="donor-name" name="issuer" type="text" maxlength="50" autocomplete="name"
+            <input class="form-control" id="donor-name" name="reporter" type="text" maxlength="50" autocomplete="name"
                    placeholder="Nama tampilan (opsional)" aria-describedby="name-help">
             <!--suppress XmlDuplicatedId -->
             <small class="field-help" id="name-help">Kosongkan nama untuk berdonasi secara anonim.</small>
@@ -174,7 +175,7 @@
                     <path fill-rule="evenodd" clip-rule="evenodd"
                           d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm0 5a1.25 1.25 0 1 1 0 2.5A1.25 1.25 0 0 1 12 7zm1 10h-2v-6h2v6z"></path>
                   </svg>
-                  <div class="tooltip-text">
+                  <div class="tooltip-text" style="min-width: 220px">
                     Change this will skip payment step and TeensClub server will record it directly!
                   </div>
                 </div>
@@ -209,7 +210,8 @@
           <div class="payment-options" role="group" aria-label="Choose a payment method">
             <button class="payment-button" type="button" data-method="bank_transfer" aria-pressed="true">Bank
               transfer<span>Virtual account</span></button>
-            <button class="payment-button" type="button" data-method="e_wallet" aria-pressed="false">E-wallet<span>GoPay · OVO · ShopeePay</span>
+            <button class="payment-button" type="button" data-method="e_wallet" aria-pressed="false">
+              E-wallet<span>GoPay · OVO · ShopeePay</span>
             </button>
             <button class="payment-button" type="button" data-method="qris" aria-pressed="false">
               QRIS<span>Scan to pay</span></button>
@@ -232,209 +234,12 @@
   <script src="https://{{ 'app.midtrans.com' if midtrans_is_production else 'app.sandbox.midtrans.com' }}/snap/snap.js"
           data-client-key="{{ midtrans_client_key }}"></script>
 {% endif %}
-<script>
-    {% if has_administration_access %}
-        const extraFieldBtn = document.getElementById('toggle-advanced-field');
-        const extraField = document.getElementById('advanced-field');
-        extraFieldBtn.addEventListener('click', () => {
-            const isExpanded = extraFieldBtn.getAttribute('aria-expanded') === 'true';
-            extraFieldBtn.setAttribute('aria-expanded', String(!isExpanded));
-            extraField.hidden = isExpanded;
-            extraFieldBtn.classList.toggle('group-label-active', !isExpanded);
-        })
-    {% endif %}
-    {% if not midtrans_is_production %}
-        const prototypeNotice = document.getElementById('prototype-notice');
-        const closePrototypeNotice = document.getElementById('prototype-notice-continue');
-        if (typeof prototypeNotice.showModal === 'function') {
-            prototypeNotice.showModal();
-            prototypeNotice.addEventListener('cancel', (event) => event.preventDefault());
-            closePrototypeNotice.addEventListener('click', () => prototypeNotice.close());
-        } else {
-            prototypeNotice.setAttribute('open', '');
-            closePrototypeNotice.addEventListener('click', () => {
-                prototypeNotice.removeAttribute('open');
-            });
-        }
-
-        const experimentalWarning = document.getElementById('open-notice');
-        experimentalWarning.addEventListener('click', () => {
-            prototypeNotice.showModal();
-        })
-    {% endif %}
-
-    const alternateNameToggle = document.getElementById('use-alternate-name');
-    if (alternateNameToggle) {
-        const nameDefault = document.getElementById('admin-name-default');
-        const defaultIssuer = document.getElementById('admin-default-issuer');
-        const alternateNameField = document.getElementById('alternate-name-field');
-        const alternateNameInput = document.getElementById('alternate-name');
-        alternateNameToggle.addEventListener('change', () => {
-            const useAlternateName = alternateNameToggle.checked;
-            alternateNameField.hidden = !useAlternateName;
-            alternateNameInput.disabled = !useAlternateName;
-            alternateNameInput.required = useAlternateName;
-            nameDefault.hidden = useAlternateName;
-            defaultIssuer.disabled = useAlternateName;
-            if (useAlternateName) alternateNameInput.focus();
-        });
-    }
-
-    const amountInput = document.getElementById('amount');
-    const presetButtons = document.querySelectorAll('.preset-button');
-    presetButtons.forEach((button) => {
-        button.addEventListener('click', () => {
-            amountInput.value = button.dataset.amount;
-            presetButtons.forEach((preset) => preset.setAttribute('aria-pressed', String(preset === button)));
-            amountInput.focus();
-        });
-    });
-    amountInput.addEventListener('input', () => {
-        presetButtons.forEach((button) => button.setAttribute('aria-pressed', String(false)));
-    });
-
-    const methodInput = document.getElementById('payment-method');
-    document.querySelectorAll('.payment-button').forEach((button) => {
-        button.addEventListener('click', () => {
-            document.querySelectorAll('.payment-button').forEach((method) => method.setAttribute('aria-pressed', String(method === button)));
-            methodInput.value = button.dataset.method;
-        });
-    });
-
-    const donationForm = document.getElementById('donation-form');
-    const checkoutButton = document.getElementById('checkout-button');
-    const checkoutStatus = document.getElementById('checkout-status');
-    const showCheckoutStatus = (message) => {
-        checkoutStatus.textContent = message;
-        checkoutStatus.hidden = false;
-    };
-
-    async function refreshDonationStatus(orderId, attempts = 1) {
-        for (let attempt = 0; attempt < attempts; attempt++) {
-            try {
-                const response = await fetch(`/donation/midtrans/status/${encodeURIComponent(orderId)}`, {
-                    method: 'POST',
-                });
-                if (!response.ok) throw new Error('Status unavailable');
-                const result = await response.json();
-                if (result.status !== 'pending' || attempt === attempts - 1) return result.status;
-            } catch (error) {
-                if (attempt === attempts - 1) return null;
-            }
-            await new Promise(resolve => setTimeout(resolve, 1500));
-        }
-        return null;
-    }
-
-    async function createDonation(event) {
-        event.preventDefault();
-        if (!donationForm.dataset.clientKey || !window.snap) {
-            showCheckoutStatus('Pembayaran online belum tersedia. Silakan coba lagi nanti.');
-            return;
-        }
-
-        checkoutButton.disabled = true;
-        showCheckoutStatus('Menyiapkan pembayaran...');
-        const formData = new FormData(donationForm);
-        const payload = Object.fromEntries(formData.entries());
-        // Donation type and status are admin-only bookkeeping fields, not donor input.
-        delete payload.io;
-        delete payload.status;
-
-        try {
-            const response = await fetch(donationForm.action, {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify(payload),
-            });
-            const checkout = await response.json();
-            if (!response.ok) {
-                // noinspection ExceptionCaughtLocallyJS
-                throw new Error(checkout.detail || 'Pembayaran tidak dapat dimulai.');
-            }
-
-            window.snap.pay(checkout.token, {
-                onSuccess: async () => {
-                    showCheckoutStatus('Memeriksa konfirmasi pembayaran...');
-                    const status = await refreshDonationStatus(checkout.order_id, 3);
-                    if (status === 'confirmed') {
-                        showCheckoutStatus('Pembayaran berhasil. Terima kasih atas donasimu!');
-                    } else if (status === 'cancelled') {
-                        showCheckoutStatus('Pembayaran dibatalkan. Silakan hubungi pengelola jika dana sudah terpotong.');
-                    } else {
-                        showCheckoutStatus('Pembayaran diterima. Konfirmasi donasi masih menunggu pembaruan dari Midtrans.');
-                    }
-                },
-                onPending: async () => {
-                    const status = await refreshDonationStatus(checkout.order_id);
-                    showCheckoutStatus(status === 'confirmed'
-                        ? 'Pembayaran berhasil. Terima kasih atas donasimu!'
-                        : status === 'cancelled' ? 'Pembayaran dibatalkan.' : 'Pembayaran menunggu konfirmasi dari Midtrans.');
-                },
-                onError: async () => {
-                    await refreshDonationStatus(checkout.order_id);
-                    showCheckoutStatus('Pembayaran belum berhasil. Kamu bisa mencoba kembali.');
-                },
-                onClose: () => showCheckoutStatus('Popup pembayaran ditutup. Donasi tetap menunggu pembayaran.'),
-            });
-        } catch (error) {
-            showCheckoutStatus(error.message || 'Pembayaran tidak dapat dimulai. Silakan coba lagi.');
-        } finally {
-            checkoutButton.disabled = false;
-        }
-    }
-
-    async function createAdminDonation(event, alternateName = false) {
-        event.preventDefault();
-        checkoutButton.disabled = true;
-        showCheckoutStatus('Memproses data...');
-        const payload = new FormData(donationForm);
-        delete payload.io;
-        delete payload.status;
-
-        const donationType = document.getElementById('donation-type');
-        const donationStatus = document.getElementById('donation-status');
-
-        payload.append('io', donationType.value);
-        payload.append('status', donationStatus.value);
-        payload.append('alternate_name', String(alternateName === true));
-
-        console.log(payload);
-
-        try {
-            const response = await fetch('/donation/new', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify(Object.fromEntries(payload.entries())),
-            });
-            const checkout = await response.json();
-            if (!response.ok) {
-                showCheckoutStatus('Tidak dapat memproses data.');
-                // noinspection ExceptionCaughtLocallyJS
-                throw new Error(checkout.detail || 'Tidak dapat memproses data.');
-            } else {
-                showCheckoutStatus('Donasi berhasil dicatat.');
-            }
-        } catch (error) {
-            showCheckoutStatus('Tidak dapat memproses data. Silahkan coba lagi.');
-        } finally {
-            checkoutButton.disabled = false;
-        }
-    }
-
-    donationForm.addEventListener('submit', async (event) => {
-        const donationType = document.getElementById('donation-type');
-        const donationStatus = document.getElementById('donation-status');
-        const useAlternateName = alternateNameToggle?.checked ?? false;
-
-        if (donationType && donationStatus && (
-            donationType.value !== 'income' || donationStatus.value !== 'pending' || useAlternateName
-        )) {
-            await createAdminDonation(event, useAlternateName);
-        } else {
-            await createDonation(event);
-        }
-    });
-</script>
+{% if has_administration_access %}
+  <script src="/static/js/donation-admin.js"></script>
+{% endif %}
+{% if not midtrans_is_production %}
+  <script src="/static/js/donation-notice.js"></script>
+{% endif %}
+<script src="/static/js/donation-new.js"></script>
 </body>
 </html>

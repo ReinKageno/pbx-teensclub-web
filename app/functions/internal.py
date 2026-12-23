@@ -1,11 +1,8 @@
 import asyncio
 import secrets
 
-
-class System(str):
-    NAME = "system"
-    SPACE = "community"
-
+from alembic import command
+from alembic.config import Config
 
 sys_rand = secrets.SystemRandom()
 
@@ -21,3 +18,12 @@ async def apply_auth_jitter(failed_attempts: int = 0) -> None:
     jitter = sys_rand.uniform(0.2, 1.5)
 
     await asyncio.sleep(base_delay + jitter)
+
+
+def run_migration(database_engine: str):
+    config = Config(
+        "alembic.ini",
+        ini_section=database_engine,
+    )
+
+    command.upgrade(config, "heads")

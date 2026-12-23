@@ -123,7 +123,7 @@ def user_has_permission(
         .join(RolePermissions, RolePermissions.role_id == UserRoles.role_id)
         .join(Permissions, Permissions.id == RolePermissions.permission_id)
         .where(
-            UserRoles.user_id == user.user_id,
+            UserRoles.user_uuid == user.user_uuid,
             Permissions.name == permission_name,
         )
         .limit(1)

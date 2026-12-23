@@ -19,7 +19,7 @@
       <thead>
         <tr>
           <th class="col-table-id">ID</th>
-          <th class="col-table-issuer">Issuer</th>
+          <th class="col-table-issuer">Reporter</th>
           <th class="col-table-amount">Amount</th>
           <th class="col-table-description">Detail</th>
           <th class="col-table-type">Tags</th>
@@ -46,7 +46,7 @@
           </td>
 
           <td>
-            {{ donation.issuer or "—" }}
+            {{ donation.reporter or "—" }}
           </td>
 
           <td class="amount {{ donation_type | lower }}">

@@ -6,8 +6,8 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import common_id_limit_parameters
-from app.function import get_current_admin
-from app.function.donation_services import goal_calculator
+from app.functions import get_current_admin
+from app.functions.donation_services import goal_calculator
 from app.models import Goal, Users
 from app.schemas.goal import GoalCreate, GoalProgressResponse, GoalResponse
 

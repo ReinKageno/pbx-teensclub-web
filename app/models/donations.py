@@ -22,7 +22,7 @@ class Donation(Base):
     __table_args__ = (   
         CheckConstraint("amount >= 0", name="check_amount_min_value"),
         CheckConstraint(
-            "handler IN ('Midtrans', 'Manual add', 'System')",
+            "handler IN ('Midtrans', 'Manual', 'System')",
             name="check_donation_handler",
         ),
     )
@@ -30,7 +30,7 @@ class Donation(Base):
 
     donation_uuid: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
-        default=uuid.uuid4(),
+        default=uuid.uuid4,
         nullable=False,
     )
 
@@ -54,18 +54,18 @@ class Donation(Base):
         nullable=True,
     )
 
-    issuer: Mapped[str | None] = mapped_column(
+    reporter: Mapped[str | None] = mapped_column(
         String(50),
         server_default="anonymous",
         nullable=False,
     )
 
     # Optional account link; issuer remains the display name shown to users.
-    issuer_user_id: Mapped[uuid.UUID | None] = mapped_column(
+    reporter_uuid: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True),
         ForeignKey(
-            "identity_users.user_id",
-            name="fk_donations_issuer_user_id_user",
+            "identity_users.user_uuid",
+            name="fk_donations_issuer_user_uuid_user",
             ondelete="SET NULL",
         ),
         nullable=True,
@@ -109,7 +109,7 @@ class Donation(Base):
         nullable=False,
     )
 
-    last_modified_by_user_id: Mapped[str | None] = mapped_column(
-        String(255),
+    last_modified_by_uuid: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
         nullable=True,
     )

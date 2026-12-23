@@ -1,0 +1,163 @@
+.leaderboard-hero-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: 270px;
+    padding-block: 32px;
+}
+
+.leaderboard-hero h1 {
+    margin: 0;
+    font-family: var(--family-font-montserrat);
+    font-size: clamp(38px, 5vw, 66px);
+    line-height: 1.08;
+    letter-spacing: -.055em;
+}
+
+.leaderboard-hero .hero-description {
+    margin: 12px 0 0;
+    max-width: 620px;
+}
+
+.leaderboard-art {
+    width: clamp(150px, 23vw, 260px);
+    flex: 0 0 auto;
+    background: #ffd598;
+    border: 1px solid #e9bd84;
+    border-radius: 8px;
+}
+
+.leaderboard-art svg {
+    display: block;
+    width: 100%;
+}
+
+.leaderboard-section {
+    padding-bottom: 64px;
+}
+
+.leaderboard-table-wrap {
+    border: 1px solid #dfc3a6;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #fff7ed;
+}
+
+.leaderboard-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    text-align: left;
+}
+
+.leaderboard-table thead th {
+    padding: 14px 22px;
+    background: #ffe2bc;
+    color: #67401e;
+    font-family: var(--family-font-montserrat);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.leaderboard-table thead th:first-child {
+    width: 16%;
+}
+
+.leaderboard-table thead th:last-child {
+    width: 30%;
+    text-align: right;
+}
+
+.leaderboard-table tbody tr {
+    height: 64px;
+}
+
+.leaderboard-table tbody th, .leaderboard-table tbody td {
+    padding: 0 22px;
+    border-top: 1px solid #e8d3bd;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.leaderboard-rank {
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #f4e3d1;
+    color: #67401e;
+    font-family: var(--family-font-montserrat);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.leaderboard-table tbody tr:nth-child(1) .leaderboard-rank {
+    background: #ffd18c;
+}
+
+.leaderboard-table tbody tr:nth-child(2) .leaderboard-rank {
+    background: #e3e2df;
+    color: #494540;
+}
+
+.leaderboard-table tbody tr:nth-child(3) .leaderboard-rank {
+    background: #e9bc98;
+    color: #603b25;
+}
+
+.leaderboard-name {
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.leaderboard-total {
+    text-align: right;
+    color: #386344;
+    font-weight: 700;
+}
+
+.leaderboard-status {
+    margin: 12px 0 0;
+    color: var(--muted-ink);
+    font-size: 15px;
+}
+
+@media (max-width: 640px) {
+    .leaderboard-hero-inner {
+        min-height: auto;
+        gap: 12px;
+    }
+
+    .leaderboard-art {
+        width: 100px;
+    }
+
+    .leaderboard-table thead th, .leaderboard-table tbody th, .leaderboard-table tbody td {
+        padding-inline: 10px;
+    }
+
+    .leaderboard-table thead th:first-child {
+        width: 20%;
+    }
+
+    .leaderboard-table thead th:last-child {
+        width: 36%;
+    }
+
+    .leaderboard-table tbody tr {
+        height: 56px;
+    }
+
+    .leaderboard-rank {
+        width: 30px;
+        height: 30px;
+        font-size: 13px;
+    }
+
+    .leaderboard-name, .leaderboard-total {
+        font-size: 14px;
+    }
+}

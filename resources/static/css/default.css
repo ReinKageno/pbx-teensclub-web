@@ -213,6 +213,29 @@ footer * {
     grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.nav-items.has-donations {
+    width: min(480px, 60%);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 540px) {
+    .nav:has(.has-donations) {
+        width: calc(100% - 1rem);
+    }
+
+    .nav:has(.has-donations) .logo a {
+        font-size: 1.1rem;
+    }
+
+    .nav-items.has-donations {
+        width: 68%;
+    }
+
+    .nav-items.has-donations .nav-link {
+        font-size: .72rem;
+    }
+}
+
 .nav-link {
     display: flex;
     width: 100%;

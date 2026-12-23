@@ -1,0 +1,61 @@
+{% extends "community/preview_base.html" %}
+{% block title %}Donor leaderboard{% endblock %}
+{% block page_styles %}
+  <link rel="stylesheet" href="/static/css/leaderboard.css">
+{% endblock %}
+{% block content %}
+  <section class="preview-hero leaderboard-hero">
+    <div class="preview-wrap leaderboard-hero-inner">
+      <div>
+        <p class="preview-kicker"><span></span> COMMUNITY FUNDS</p>
+        <h1>Donor leaderboard.</h1>
+        <p class="hero-description">Celebrating the people who support our school community.</p>
+      </div>
+      <div class="leaderboard-art" aria-hidden="true">
+        <svg viewBox="0 0 220 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M27 136h166" stroke="#694321" stroke-width="3" stroke-linecap="round"/>
+          <path d="M78 46H58c0 24 13 38 34 40M142 46h20c0 24-13 38-34 40" stroke="#694321" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M76 35h68l-5 30c-3 19-16 30-29 30S84 84 81 65Z" fill="#ffbd60" stroke="#694321" stroke-width="3"
+                stroke-linejoin="round"/>
+          <path d="M104 94h12v22l15 7H89l15-7Z" fill="#ef9b42" stroke="#694321" stroke-width="3" stroke-linejoin="round"/>
+          <rect x="83" y="122" width="54" height="13" rx="3" fill="#fff3df" stroke="#694321" stroke-width="3"/>
+          <path d="m110 48 4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1Z" fill="#fff3df" stroke="#694321" stroke-width="2"
+                stroke-linejoin="round"/>
+          <path d="m45 23 2 6 6 2-6 2-2 6-2-6-6-2 6-2ZM173 80l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="#fff3df" stroke="#694321" stroke-width="2"
+                stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+  <section class="preview-wrap preview-section leaderboard-section" aria-labelledby="leaderboard-title">
+    <div class="section-intro">
+      <p class="preview-kicker"><span></span> DONOR RANKINGS</p>
+      <h2 id="leaderboard-title">Top 10 donors</h2>
+      <p>Ranked by total contributions.</p>
+    </div>
+    <div class="leaderboard-table-wrap">
+      <table class="leaderboard-table">
+        <thead>
+        <tr>
+          <th scope="col">Rank</th>
+          <th scope="col">Donor</th>
+          <th scope="col">Total donated</th>
+        </tr>
+        </thead>
+        <tbody id="leaderboard-rows">
+        {% for rank in range(1, 11) %}
+          <tr>
+            <th scope="row"><span class="leaderboard-rank">{{ rank }}</span></th>
+            <td class="leaderboard-name"></td>
+            <td class="leaderboard-total"></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p id="leaderboard-status" class="leaderboard-status" role="status" aria-live="polite"></p>
+  </section>
+{% endblock %}
+{% block page_scripts %}
+  <script src="/static/js/leaderboard.js" defer></script>
+{% endblock %}

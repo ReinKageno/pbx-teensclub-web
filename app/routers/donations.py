@@ -1,36 +1,41 @@
-import os
-import re
 import uuid
 from datetime import datetime, timezone
-from decimal import Decimal, InvalidOperation
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Form
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import ValidationError
+from sqlalchemy import case, func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from app import templates, logger
 from app.api.payment.midtrans import (
     create_snap_transaction,
-    get_midtrans_transaction_status,
-    midtrans_client_key,
-    midtrans_is_production,
     verify_notification_signature,
 )
+from app.core import app_config
+from app.functions.midtrans_donations import (
+    amount_matches,
+    donation_order_id,
+    find_midtrans_donation,
+    reconcile_midtrans_donation,
+)
 from app.database.session import get_db
-from app.function.user_services import (
+from app.dependencies.donation import DonationType
+from app.functions import min_donation_amount
+from app.functions.user_services import (
     get_current_admin,
     get_optional_user,
     user_has_permission,
 )
 from app.models import Donation, Users
-from app.models.enums import DonationIO, DonationStatus
+from app.models.enums import DonationIO, DonationStatus, UserStatus
 from app.schemas.donation import (
     AdminDonationCreate,
     DonationResponse,
     DonationUpdate,
-    UserDonationCreate,
+    UserDonationCreate, DonationLeaderboard,
 )
 
 router = APIRouter(
@@ -42,31 +47,32 @@ router = APIRouter(
 # Register a donation request
 @router.post("/new", response_model=DonationResponse)
 async def create_donation(
-    request: Request,
+    data: AdminDonationCreate = Form(),
     user: Users = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
-
-    data = AdminDonationCreate.model_validate(await request.json())
-
-    if data.amount <= 1000:
-        logger.warning('Unable to create donation. Amount below minimum.')
+    if not min_donation_amount(amount=data.amount, payment_method=DonationType.QRIS):
+        logger.warning("Unable to create donation. Amount below minimum.")
         raise HTTPException(status_code=400, detail="Unable to create donation")
 
-    if data.issuer:
-        issuer = repr(" ".join(data.issuer.split()))
+    if data.reporter:
+        reporter = repr(" ".join(data.reporter.split()))
+        logger.debug("DEBUG: Using custom reporter: %s", reporter)
     else:
-        issuer = "Anonymous"
+        reporter = "Anonymous"
+        logger.debug("DEBUG: Using default reporter: %s", reporter)
 
-    if data.alternate_name == 'true':
-        issuer_uuid = None
+    if data.use_alternate_name:
+        reporter_uuid = None
+        logger.debug("DEBUG: Using alternate reporter; UUID will be NONE")
     else:
-        issuer_uuid = user.user_id or None
+        reporter_uuid = user.user_uuid
+        logger.debug("DEBUG: Linked donation with UUID %s", reporter_uuid)
 
-    data.issuer = issuer
+    data.reporter = reporter
 
-    donation_type = data.io or DonationIO.INCOME
-    donation_status = data.status or DonationStatus.PENDING
+    donation_type = data.io
+    donation_status = data.status
 
     now = datetime.now(timezone.utc)
 
@@ -74,14 +80,14 @@ async def create_donation(
         io=donation_type,
         amount=data.amount,
         description=data.description,
-        issuer=data.issuer,
-        issuer_user_id=issuer_uuid,
+        reporter=data.reporter,
+        reporter_uuid=reporter_uuid,
         payment_method=data.payment_method,
         status=donation_status,
-        handler="Manual add",
+        handler="Manual",
         last_modified_at=now,
         last_modified_by=user.display_name,
-        last_modified_by_user_id=str(user.user_id),
+        last_modified_by_uuid=user.user_uuid,
     )
 
     try:
@@ -119,40 +125,33 @@ def new_donation_page(
             "has_administration_access": has_administration_access,
             "donation_types": list(DonationIO),
             "donation_statuses": list(DonationStatus),
-            "midtrans_client_key": midtrans_client_key(),
-            "midtrans_is_production": midtrans_is_production(),
+            "midtrans_client_key": app_config.midtrans_client_key,
+            "midtrans_is_production": app_config.midtrans_production,
         },
     )
 
 
 @router.post("/checkout")
 async def create_donation_checkout(
-    request: Request,
+    data: UserDonationCreate = Form(),
     user: Users | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
-    """Create a pending donation and return its Snap token for the popup."""
-    if not os.getenv("MIDTRANS_SERVER_KEY") or not midtrans_client_key():
+    if not min_donation_amount(amount=data.amount, payment_method=DonationType.QRIS):
         raise HTTPException(
-            status_code=503,
-            detail="Online donations are temporarily unavailable.",
+            status_code=422,
+            detail="Minimum donation can't meet the requirements",
         )
-
-    try:
-        data = UserDonationCreate.model_validate(await request.json())
-    except (ValidationError, ValueError) as exc:
-        errors = exc.errors(include_url=False) if isinstance(exc, ValidationError) else str(exc)
-        raise HTTPException(status_code=422, detail=errors) from exc
 
     has_administration_access = (
         user is not None
         and user_has_permission(user, "administration.access", db)
     )
-    issuer = data.issuer or "Anonymous"
+    reporter = data.reporter or "Anonymous"
     if user is not None and not has_administration_access:
-        issuer = user.username
-    elif user is not None and not data.issuer:
-        issuer = user.username
+        reporter = user.username
+    elif user is not None and not data.reporter:
+        reporter = user.username
 
     payment_methods = {
         "bank_transfer": ["bank_transfer"],
@@ -168,26 +167,26 @@ async def create_donation_checkout(
         io=DonationIO.INCOME,
         amount=data.amount,
         description=data.description,
-        issuer=issuer,
-        issuer_user_id=(
-            user.user_id if user is not None and not has_administration_access else None
+        reporter=reporter,
+        reporter_uuid=(
+            user.user_uuid if user is not None else None
         ),
         payment_method=selected_method,
         status=DonationStatus.PENDING,
         handler="Midtrans",
         last_modified_at=datetime.now(timezone.utc),
         last_modified_by=user.display_name if user is not None else "Anonymous",
-        last_modified_by_user_id=str(user.user_id) if user is not None else None,
+        last_modified_by_uuid=user.user_uuid if user is not None else None,
     )
 
     try:
         db.add(donation)
         db.flush()
-        order_id = f"DONATION-{donation.donation_uuid}"
+        order_id = donation_order_id(donation.donation_uuid)
         token = create_snap_transaction(
             order_id=order_id,
             amount=data.amount,
-            name=issuer,
+            name=reporter,
             enabled_payments=payment_methods[selected_method],
         )
         db.commit()
@@ -202,63 +201,39 @@ async def create_donation_checkout(
     return {
         "token": token,
         "order_id": order_id,
-        "client_key": midtrans_client_key(),
-        "is_production": midtrans_is_production(),
+        "client_key": app_config.midtrans_client_key,
+        "is_production": app_config.midtrans_production,
     }
-
-
-def apply_midtrans_outcome(donation: Donation, payload: dict) -> None:
-    """Apply payment outcomes received from Midtrans to a donation."""
-    transaction_status = payload.get("transaction_status")
-    fraud_status = payload.get("fraud_status")
-    if transaction_status == "settlement" or (
-        transaction_status == "capture" and fraud_status == "accept"
-    ):
-        donation.status = DonationStatus.CONFIRMED
-    elif transaction_status in {"deny", "cancel", "expire", "failure"} or (
-        transaction_status == "capture" and fraud_status == "deny"
-    ):
-        donation.status = DonationStatus.CANCELLED
-
-    if payload.get("payment_type"):
-        donation.payment_method = payload["payment_type"]
-    donation.handler = "Midtrans"
-    donation.last_modified_at = datetime.now(timezone.utc)
-    donation.last_modified_by = "Midtrans"
-    donation.last_modified_by_user_id = None
 
 
 @router.post("/midtrans/status/{order_id}")
 def refresh_midtrans_status(order_id: str, db: Session = Depends(get_db)):
     """Recheck a checkout outcome with Midtrans after the popup closes."""
-    match = re.fullmatch(r"DONATION-([1-9]\d{0,9})", order_id)
-    if not match:
+    try:
+        donation = find_midtrans_donation(db, order_id)
+    except ValueError:
+        raise HTTPException(
+            status_code=404,
+            detail="Donation order not found",
+        ) from None
+    if donation is None:
         raise HTTPException(status_code=404, detail="Donation order not found")
-    donation = db.get(Donation, int(match.group(1)))
-    if donation is None or donation.handler != "Midtrans" or donation.io != DonationIO.INCOME:
-        raise HTTPException(status_code=404, detail="Donation order not found")
-
-    if donation.status != DonationStatus.PENDING:
-        return {"status": donation.status.value}
 
     try:
-        outcome = get_midtrans_transaction_status(order_id)
-        amount = Decimal(str(outcome.get("gross_amount")))
-        if outcome.get("order_id") != order_id or amount != Decimal(donation.amount):
-            raise ValueError("Midtrans order details do not match the donation")
-        apply_midtrans_outcome(donation, outcome)
+        reconcile_midtrans_donation(donation, order_id)
+        status = donation.status.value
         db.commit()
     except Exception as exc:
         db.rollback()
         logger.exception("Unable to refresh Midtrans donation %s", order_id)
         raise HTTPException(status_code=502, detail="Unable to refresh payment status") from exc
 
-    return {"status": donation.status.value}
+    return {"status": status}
 
 
 @router.post("/midtrans/notification")
 async def midtrans_notification(request: Request, db: Session = Depends(get_db)):
-    """Apply verified Midtrans payment updates to the matching donation."""
+    """Apply a Midtrans payment update to the matching donation."""
     try:
         payload = await request.json()
     except ValueError as exc:
@@ -267,41 +242,38 @@ async def midtrans_notification(request: Request, db: Session = Depends(get_db))
     if not isinstance(payload, dict) or not verify_notification_signature(payload):
         raise HTTPException(status_code=403, detail="Invalid notification signature")
 
-    order_id = payload.get("order_id", "")
-    if not isinstance(order_id, str):
-        raise HTTPException(status_code=400, detail="Invalid donation order")
-    try:
-        parts = order_id.split("-")
-        if len(parts) != 2 or parts[0] != "DONATION":
-            raise ValueError("Unexpected order ID")
-        donation_id = int(parts[1])
-        notified_amount = Decimal(str(payload.get("gross_amount")))
-    except (ValueError, InvalidOperation, IndexError):
-        raise HTTPException(status_code=400, detail="Invalid donation order") from None
+    await run_in_threadpool(process_midtrans_notification, payload, db)
+    return JSONResponse({"status": "ok"})
 
-    donation = db.get(Donation, donation_id)
-    if donation is None or notified_amount != Decimal(donation.amount):
+
+def process_midtrans_notification(payload: dict, db: Session) -> None:
+    order_id = payload.get("order_id")
+    try:
+        donation = find_midtrans_donation(db, order_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid donation order") from None
+    if donation is None or not amount_matches(donation, payload.get("gross_amount")):
         raise HTTPException(status_code=404, detail="Donation order not found")
 
-    apply_midtrans_outcome(donation, payload)
-
     try:
+        reconcile_midtrans_donation(donation, order_id)
         db.commit()
-    except SQLAlchemyError as exc:
+    except Exception as exc:
         db.rollback()
         logger.exception("Failed to apply Midtrans notification for %s", order_id)
         raise HTTPException(status_code=500, detail="Unable to update donation") from exc
 
-    return JSONResponse({"status": "ok"})
 
-
-@router.patch("/{donation_id}", response_model=DonationResponse)
+@router.patch("/edit", response_model=DonationResponse)
 def donation_edit(
     donation_id: int,
     changes: DonationUpdate,
     user: Users = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
+    if donation_id < 1:
+        raise HTTPException(status_code=400, detail="Unable to process request")
+
     donation = db.get(Donation, donation_id)
     if donation is None:
         raise HTTPException(status_code=404, detail="Donation not found")
@@ -313,12 +285,12 @@ def donation_edit(
             detail="Provide at least one field to update",
         )
 
-    new_issuer = updates.get("issuer")
-    if (new_issuer is not None and new_issuer != donation.issuer and
-            donation.issuer_user_id):
+    new_reporter = updates.get("reporter")
+    if (new_reporter is not None and new_reporter != donation.reporter and
+            donation.reporter_uuid):
         raise HTTPException(
             status_code=409,
-            detail="The issuer belongs to a user account and cannot be changed.",
+            detail="The reporter belongs to a user account and cannot be changed.",
         )
 
     for field, value in updates.items():
@@ -326,7 +298,7 @@ def donation_edit(
 
     donation.last_modified_at = datetime.now(timezone.utc)
     donation.last_modified_by = user.display_name
-    donation.last_modified_by_user_id = str(user.user_id)
+    donation.last_modified_by_uuid = user.user_uuid
 
     try:
         db.commit()
@@ -343,9 +315,18 @@ def donation_edit(
 
 
 # Public recent donation
-@router.get("/recent", response_model=list[DonationResponse] | DonationResponse)
+@router.get("/recent", response_class=HTMLResponse)
+def donation_recent_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="donation/recent.page.html",
+        context={"page": "donations"},
+    )
+
+
+@router.get("/recent/data", response_model=list[DonationResponse] | DonationResponse)
 def donation_recent(
-    page: int = Query(default=1, ge=1, le=10),
+    page: int = Query(default=1, ge=1),
     db: Session = Depends(get_db),
 ):
     donations = (
@@ -355,8 +336,8 @@ def donation_recent(
             Donation.status == DonationStatus.CONFIRMED,
         )
         .order_by(Donation.created_at.desc(), Donation.inx.desc())
-        .limit(25)
-        .offset((page - 1) * 25)
+        .limit(50)
+        .offset((page - 1) * 50)
         .all()
     )
 
@@ -369,29 +350,80 @@ def donation_recent(
     return donations
 
 
-# Public recent donation
-@router.get("/recent/data")
-def donation_recent_data(inx: int, request: Request, db: Session = Depends(get_db)):
-    donations = (
-        db.query(Donation)
-        .filter(
-            Donation.inx == inx,
-            Donation.io == DonationIO.INCOME,
-            Donation.status == DonationStatus.CONFIRMED,
+@router.get(
+    "/leaderboard/data",
+    response_model=list[DonationLeaderboard],
+)
+def donation_leaderboard(
+    page: int = Query(default=1, ge=1, le=10),
+    db: Session = Depends(get_db),
+):
+    total = func.sum(Donation.amount).label("total")
+
+    try:
+        stmt = (
+            select(
+                Users.username,
+                Users.display_name,
+                total,
+            )
+            .select_from(Donation)
+            .join(Users, Users.user_uuid == Donation.reporter_uuid)
+            .where(
+                Donation.status == DonationStatus.CONFIRMED,
+                Donation.io == DonationIO.INCOME,
+                Users.status == UserStatus.ACTIVE,
+            )
+            .group_by(
+                Users.user_uuid,
+                Users.username,
+                Users.display_name,
+            )
+            .order_by(total.desc(), Users.user_uuid)
+            .offset((page - 1) * 10)
+            .limit(10)
         )
-        .first()
+
+        rows = db.execute(stmt).all()
+        if not rows and page == 1:
+            counts = db.execute(
+                select(
+                    func.count(Donation.inx),
+                    func.count(Users.user_uuid),
+                    func.count(case((Users.status == UserStatus.ACTIVE, 1))),
+                )
+                .select_from(Donation)
+                .outerjoin(Users, Users.user_uuid == Donation.reporter_uuid)
+                .where(
+                    Donation.status == DonationStatus.CONFIRMED,
+                    Donation.io == DonationIO.INCOME,
+                ),
+            ).one()
+            logger.warning(
+                "Donation leaderboard is empty: confirmed_income=%d, linked_accounts=%d, active_linked=%d",
+                *counts,
+            )
+else:
+    logger.info(
+        "Donation leaderboard loaded: page=%d, rows=%d",
+        page,
+        len(rows),
     )
 
-    if not donations:
+    except SQLAlchemyError:
+        logger.exception("Failed to fetch donation leaderboard: page=%d", page)
         raise HTTPException(
-            status_code=404,
-            detail="Donation not found",
-        )
+            status_code=500,
+            detail="Failed to fetch donation leaderboard",
+        ) from None
 
-    return templates.TemplateResponse(
-        request=request,
-        name="donation/donation_recent.html",
-        context={
-            "donations": donations,
-        },
-    )
+    return [
+        DonationLeaderboard(
+            username=username,
+            display_name=display_name,
+            rank=(page - 1) * 10 + index,
+            amount=amount,
+        )
+        for index, (username, display_name, amount)
+        in enumerate(rows, start=1)
+    ]

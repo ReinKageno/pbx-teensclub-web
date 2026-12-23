@@ -10,7 +10,7 @@ from starlette.responses import JSONResponse
 from app import logger, templates
 from app.database.session import get_db
 from app.dependencies.user import UserLoginForm, UserRegisterForm
-from app.function import (
+from app.functions import (
     get_current_user,
     sys_hash_password,
     verify_password,
@@ -18,7 +18,7 @@ from app.function import (
     get_current_admin,
     create_user_session,
 )
-from app.function.user_services import (
+from app.functions.user_services import (
     get_optional_session,
     get_optional_user,
 )
@@ -84,7 +84,9 @@ def login(request: Request, login_form: UserLoginForm, db: Session = Depends(get
         db.add(db_user_session)
         db.commit()
 
-        logger.info(f"UserLogger: User {user.username} was logged in. UUID: {user.user_id}")
+        logger.info(
+            f"UserLogger: User {user.username} was logged in. UUID: {user.user_uuid}",
+        )
 
         json_response = JSONResponse(
             content={"redirect_url": str(request.url_for("homepage"))},
@@ -101,7 +103,9 @@ def login(request: Request, login_form: UserLoginForm, db: Session = Depends(get
         return json_response
 
     else:
-        logger.warning(f"UserLogger: User {user.username} tried to login with wrong password. UUID: {user.user_id}")
+        logger.warning(
+            f"UserLogger: User {user.username} tried to login with wrong password. UUID: {user.user_uuid}",
+        )
         raise HTTPException(
             status_code=401,
             detail="Password incorrect"
@@ -136,7 +140,9 @@ def logout(response: Response, request: Request, user_session: UserSession | Non
         logger.info("UserLogger: Cannot find the session")
 
     if user:
-        logger.info(f"UserLogger: User {user.username} was logged out. UUID: {user.user_id}")
+        logger.info(
+            f"UserLogger: User {user.username} was logged out. UUID: {user.user_uuid}",
+        )
 
     json_response = JSONResponse(
         content={"redirect_url": str(request.url_for("homepage"))},
@@ -189,14 +195,16 @@ def register(request: Request, usr: UserRegisterForm, session_id: str | None = C
         )
         if default_role is None:
             raise RuntimeError("The RBAC user role is missing; run Alembic migrations.")
-        db.add(UserRoles(user_id=user.user_id, role_id=default_role.id))
+        db.add(UserRoles(user_uuid=user.user_uuid, role_id=default_role.id))
 
         user_session = create_user_session(user)
 
         db.add(user_session)
         db.commit()
 
-        logger.info(f"UserLogger: {user.user_id} was created with username {user.username}")
+        logger.info(
+            f"UserLogger: {user.user_uuid} was created with username {user.username}",
+        )
 
     except Exception as e:
         logger.error(f"UserLogger: Failed to create account for user {usr.username}")

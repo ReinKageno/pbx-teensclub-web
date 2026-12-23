@@ -19,7 +19,7 @@ from app.models.enums import UserStatus
 class Users(Base):
     __tablename__ = "identity_users"
     __table_args__ = (
-        UniqueConstraint("user_id", name="uq_user_uuid"),
+        UniqueConstraint("user_uuid", name="uq_user_uuid"),
         UniqueConstraint("id", name="uq_user_id"),
     )
 
@@ -29,7 +29,7 @@ class Users(Base):
         autoincrement=True,
     )
 
-    user_id: Mapped[uuid.UUID] = mapped_column(
+    user_uuid: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
         primary_key=True,
         default=uuid.uuid4,

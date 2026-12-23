@@ -35,9 +35,9 @@ class Permissions(Base):
 class UserRoles(Base):
     __tablename__ = "authorization_user_roles"
 
-    user_id: Mapped[uuid.UUID] = mapped_column(
+    user_uuid: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
-        ForeignKey("identity_users.user_id"),
+        ForeignKey("identity_users.user_uuid"),
         primary_key=True,
     )
 

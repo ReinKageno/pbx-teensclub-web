@@ -44,3 +44,12 @@ def preview_about(request: Request):
     return templates.TemplateResponse(
         request=request, name="community/community.about.html", context={"page": "about"}
     )
+
+
+@router.get("/leaderboard", include_in_schema=False)
+def leaderboard_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="donation/leaderboard.page.html",
+        context={"page": "leaderboard"},
+    )

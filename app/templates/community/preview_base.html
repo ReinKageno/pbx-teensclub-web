@@ -6,6 +6,7 @@
   <title>{% block title %}{% endblock %} · TeensClub</title>
   <link rel="stylesheet" href="/static/css/default.css">
   <link rel="stylesheet" href="/static/css/community-preview.css">
+  {% block page_styles %}{% endblock %}
 </head>
 <body class="club-preview">
   <header class="preview-header">
@@ -20,7 +21,7 @@
       </nav>
     </div>
   </header>
-  <main>{% block content %}{% endblock %}</main>
+  <main>{% include "/components/developer_menu.html" %}{% block content %}{% endblock %}</main>
   <footer class="preview-footer">
     <div class="preview-wrap footer-inner">
       <div>
@@ -36,7 +37,9 @@
         <a href="/about">About</a>
       </nav>
     </div>
-    <div class="preview-wrap footer-note">© 2026 TeensClub <span>Design preview</span></div>
+    <div class="preview-wrap footer-note">© 2026 TeensClub &mdash; Kanaede {% if page != 'donations' %}
+      <span>Design Preview</span>{% endif %}</div>
   </footer>
+  {% block page_scripts %}{% endblock %}
 </body>
 </html>

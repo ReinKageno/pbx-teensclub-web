@@ -1,5 +1,8 @@
 {% extends "community/preview_base.html" %}
 {% block title %}Community{% endblock %}
+{% block page_styles %}
+  <link rel="stylesheet" href="/static/css/community-navigation.css">
+{% endblock %}
 {% block content %}
 <section class="preview-hero">
   <div class="preview-wrap hero-layout">
@@ -10,10 +13,22 @@
       <a class="preview-button" href="#explore">Explore activities <span aria-hidden="true">↓</span></a>
     </div>
     <div class="hero-art community-art">
-      <img src="/static/assets/img/community-preview.svg" alt="Illustration of three teens sharing ideas">
+      <img src="/static/assets/img/community-ark.png" alt="Illustration of three teens sharing ideas">
     </div>
   </div>
 </section>
+  <nav class="preview-wrap preview-section community-donation-nav" aria-labelledby="community-donation-title">
+    <div class="section-intro">
+      <p class="preview-kicker"><span></span> COMMUNITY FUNDS</p>
+      <h2 id="community-donation-title">Donation navigation</h2>
+      <p>Explore contributions to the school community.</p>
+    </div>
+    <div class="community-donation-links">
+      <a href="/donation/new"><strong>Make a donation</strong><span aria-hidden="true">→</span></a>
+      <a href="/donation/recent"><strong>Recent donations</strong><span aria-hidden="true">→</span></a>
+      <a href="/leaderboard"><strong>Donor leaderboard</strong><span aria-hidden="true">→</span></a>
+    </div>
+  </nav>
 <section class="preview-wrap preview-section" id="explore">
   <div class="section-intro">
     <p class="preview-kicker"><span></span> GET INVOLVED</p>
