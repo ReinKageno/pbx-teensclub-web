@@ -2,12 +2,10 @@ import argparse
 import asyncio
 import urllib.request
 from contextlib import asynccontextmanager
-from os import environ
 
 import uvicorn
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import make_url
 
 from app import templates
 from app.core import app_config
@@ -82,8 +80,8 @@ if __name__ == "__main__":
         run_migration(app_config.database_engine)
         print(f"Using database: {app_config.database_engine}")
     except Exception as e:
-        print("Alembic upgrade failed.")
-        raise UnableToUpgradeAlembicError()
+        print("Alembic upgrade failed.\n", e)
+        raise UnableToUpgradeAlembicError() from e
 
     port = app_config.port
     try:

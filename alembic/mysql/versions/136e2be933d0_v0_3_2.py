@@ -50,10 +50,10 @@ def constraint_or_index_exists(table_name: str, name: str, constraint_type: str)
               AND CONSTRAINT_TYPE = 'FOREIGN KEY' LIMIT 1
             """,
         )
-return bind.execute(
-    sql,
-    {'table_name': table_name, 'name': name},
-).first() is not None
+        return (
+            bind.execute(sql,{'table_name': table_name, 'name': name},)
+            .first() is not None
+        )
 
     raise ValueError(f'Unsupported constraint_type: {constraint_type}')
 

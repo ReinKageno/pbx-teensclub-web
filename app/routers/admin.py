@@ -262,18 +262,6 @@ def dashboard_users(
         )
     users = query.order_by(Users.created_at.desc()).limit(100).all()
 
-    role_names_by_user: dict[UUID, list[str]] = {}
-    if users:
-        role_rows = (
-            db.query(UserRoles.user_uuid, Roles.name)
-            .join(Roles, Roles.id == UserRoles.role_id)
-            .filter(UserRoles.user_uuid.in_([account.user_uuid for account in users]))
-            .order_by(Roles.name)
-            .all()
-        )
-        for user_uuid, role_name in role_rows:
-            role_names_by_user.setdefault(user_uuid, []).append(role_name)
-
     role = (
         db.scalar(
             select(Roles.name)
