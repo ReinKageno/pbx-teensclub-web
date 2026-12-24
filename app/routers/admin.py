@@ -1,20 +1,17 @@
 from datetime import datetime, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from fastapi.responses import HTMLResponse
 from sqlalchemy import delete, or_, select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app import templates, logger
+from app import logger, templates
 from app.database.session import get_db
 from app.functions import (
-    get_current_admin,
-    goal_calculator,
-    sum_total_donation,
-    query_donations,
-    sys_hash_password, get_current_user, get_optional_user, apply_auth_jitter,
+    apply_auth_jitter, get_current_admin, get_current_user, get_optional_user, goal_calculator,
+    query_donations, sum_total_donation, sys_hash_password,
 )
 from app.functions.donation_filter import (
     TRANSACTION_PAGE_SIZE,
@@ -24,22 +21,12 @@ from app.functions.donation_filter import (
     monthly_income_expense_chart,
     order_donations,
 )
-from app.models import (
-    NotificationStatuses,
-    Donation,
-    Roles,
-    UserRoles,
-    Users,
-    UserSession,
-)
+from app.functions.user_services import get_user_role_name
+from app.models import (Donation, NotificationStatuses, UserRoles, UserSession, Users)
 from app.models.enums import GoalStatus, UserStatus
 from app.models.users import UserOracleCode
 from app.schemas.user import AdminUserUpdate, RequestOracleCode
-from app.services.exceptions import (
-    AppError,
-    ResourceUnderConstructionError,
-    DonationProcessingError,
-)
+from app.services.exceptions import (AppError, DonationProcessingError, ResourceUnderConstructionError)
 
 router = APIRouter(
     prefix="/admin",
@@ -262,14 +249,7 @@ def dashboard_users(
         )
     users = query.order_by(Users.created_at.desc()).limit(100).all()
 
-    role = (
-        db.scalar(
-            select(Roles.name)
-            .select_from(UserRoles)
-            .join(Roles, Roles.id == UserRoles.role_id)
-            .filter(UserRoles.user_uuid == admin.user_uuid),
-        )
-    )
+    role = get_user_role_name(admin)
     if not role:
         raise HTTPException(status_code=403, detail="Forbidden")
 

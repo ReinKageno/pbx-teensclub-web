@@ -204,8 +204,8 @@
               aria-label="Open details for donation #TRX-{{ '%04d' | format(donation.inx) }}"
               data-id="{{ donation.inx }}" data-type="{{ donation_type | title }}"
                 data-status="{{ donation_status | title }}" data-reporter="{{ donation.reporter or 'Anonymous' }}"
-                data-reporter-user="{{ 'true' if donation.inx in linked_reporter_donation else 'false' }}"
-                data-reporter-editable="{{ 'false' if donation.inx in linked_reporter_donation else 'true' }}"
+                data-reporter-user="{{ 'true' if donation.inx in linked_reporter_donations else 'false' }}"
+                data-reporter-editable="{{ 'false' if donation.inx in linked_reporter_donations else 'true' }}"
               data-amount="{{ donation.amount | rupiah }}" data-amount-raw="{{ donation.amount }}"
               data-description="{{ donation.description or '' }}"
               data-payment="{{ donation.payment_method or '' }}"
@@ -226,7 +226,7 @@
                     {{ donation_type | title }}
                   </span>
 
-                  {% if donation.inx in linked_reporter_donation %}
+                  {% if donation.inx in linked_reporter_donations %}
                     <span class="tags-badge user-badge" aria-label="Reporter is a registered user">User</span>
                   {% endif %}
 

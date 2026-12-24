@@ -7,16 +7,10 @@ from sqlalchemy.orm import Session
 
 from app.database.session import get_db
 from app.dependencies.user import UserRegisterForm
-from app.models.enums import UserStatus
 from app.models import (
-    Notification,
-    NotificationStatuses,
-    Permissions,
-    RolePermissions,
-    UserRoles,
-    UserSession,
-    Users,
+    Notification, NotificationStatuses, Permissions, RolePermissions, Roles, UserRoles, UserSession, Users,
 )
+from app.models.enums import UserStatus
 from app.schemas.notification import NotificationCreate, NotificationSchema
 from app.services.exceptions import AppError
 
@@ -239,3 +233,17 @@ def create_notification(
     db.refresh(new_notification)
 
     return NotificationSchema.model_validate(new_notification)
+
+
+def get_user_role_name(
+    user: Users,
+    db: Session = Depends(get_db),
+):
+    return (
+        db.scalar(
+            select(Roles.name)
+            .select_from(UserRoles)
+            .join(Roles, Roles.id == UserRoles.role_id)
+            .filter(UserRoles.user_uuid == user.user_uuid),
+        )
+    )

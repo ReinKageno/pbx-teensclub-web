@@ -1,16 +1,15 @@
 
 import asyncio
 from datetime import date, datetime, timedelta
-from typing import Literal
 
 from fastapi import Depends
-from sqlalchemy import func, select, case, or_
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal, get_db
 from app.dependencies.donation import DonationType
 from app.models import Donation, Goal
-from app.models.enums import GoalStatus, DonationStatus, DonationIO
+from app.models.enums import DonationIO, DonationStatus, GoalStatus
 from app.services import AppError
 from app.services.exceptions import ResourceNotFoundError
 
@@ -118,7 +117,7 @@ def update_goal_status() -> list:
             .filter(
                 Goal.status == GoalStatus.UPCOMING,
                 Goal.start_date <= now,
-                or_(Goal.end_date.is_(None), Goal.end_date > now),
+                or_(Goal.end_date.is_(None), Goal.end_date >= now),
             )
             .update(
                 {Goal.status:GoalStatus.ACTIVE},

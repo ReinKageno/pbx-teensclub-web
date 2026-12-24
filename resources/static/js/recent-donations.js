@@ -19,7 +19,7 @@
         const contributor = document.createElement("td");
         const name = document.createElement("span");
         name.className = "donation-name";
-        name.textContent = donation.issuer || "Anonymous";
+        name.textContent = donation.reporter || "Anonymous";
         contributor.append(name);
         if (donation.description) {
             const detail = document.createElement("span");

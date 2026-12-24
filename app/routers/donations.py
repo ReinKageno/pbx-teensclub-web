@@ -1,21 +1,21 @@
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Form
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from sqlalchemy import case, func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from app import templates, logger
+from app import logger, templates
 from app.api.payment.midtrans import (
     create_snap_transaction,
     verify_notification_signature,
 )
 from app.core import app_config
 from app.database.session import get_db
-from app.dependencies.donation import DonationType
+from app.dependencies.donation import CHECKOUT_METHODS, DonationType, checkout_method
 from app.functions import min_donation_amount
 from app.functions.midtrans_donations import (
     amount_matches,
@@ -31,16 +31,21 @@ from app.functions.user_services import (
 from app.models import Donation, Users
 from app.models.enums import DonationIO, DonationStatus, UserStatus
 from app.schemas.donation import (
-    AdminDonationCreate,
-    DonationResponse,
-    DonationUpdate,
-    UserDonationCreate, DonationLeaderboard,
+    AdminDonationCreate, DonationLeaderboard, DonationResponse, DonationUpdate, UserDonationCreate,
 )
 
 router = APIRouter(
     prefix="/donation",
     tags=["Transaction", "Donation"],
 )
+
+
+def validate_donation_minimum(amount: int, payment_method: DonationType) -> None:
+    if not min_donation_amount(amount=amount, payment_method=payment_method):
+        raise HTTPException(
+            status_code=422,
+            detail=f"Minimum donation for this payment method is Rp{payment_method.min_amount:,}.",
+        )
 
 
 # Register a donation request
@@ -50,12 +55,15 @@ async def create_donation(
     user: Users = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
-    if not min_donation_amount(amount=data.amount, payment_method=DonationType.QRIS):
-        logger.warning("Unable to create donation. Amount below minimum.")
-        raise HTTPException(status_code=400, detail="Unable to create donation")
+    if data.payment_method:
+        try:
+            method = DonationType.from_payment_method(data.payment_method)
+        except ValueError:
+            raise HTTPException(status_code=422, detail="Unsupported payment method") from None
+        validate_donation_minimum(data.amount, method)
 
     if data.reporter:
-        reporter = repr(" ".join(data.reporter.split()))
+        reporter = " ".join(data.reporter.split())
         logger.debug("DEBUG: Using custom reporter: %s", reporter)
     else:
         reporter = "Anonymous"
@@ -124,6 +132,16 @@ def new_donation_page(
             "has_administration_access": has_administration_access,
             "donation_types": list(DonationIO),
             "donation_statuses": list(DonationStatus),
+            "payment_methods": [
+                {
+                    "value": method.donation_type,
+                    "label": label,
+                    "description": description,
+                    "minimum": method.min_amount,
+                }
+                for method, (label, description, _) in CHECKOUT_METHODS.items()
+            ],
+            "default_minimum": DonationType.BANK_TRANSFER.min_amount,
             "midtrans_client_key": app_config.midtrans_client_key,
             "midtrans_is_production": app_config.midtrans_production,
         },
@@ -136,11 +154,12 @@ async def create_donation_checkout(
     user: Users | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
-    if not min_donation_amount(amount=data.amount, payment_method=DonationType.QRIS):
-        raise HTTPException(
-            status_code=422,
-            detail="Minimum donation can't meet the requirements",
-        )
+    selected_method = data.payment_method or DonationType.BANK_TRANSFER.donation_type
+    try:
+        method = checkout_method(selected_method)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Unsupported payment method") from None
+    validate_donation_minimum(data.amount, method)
 
     has_administration_access = (
         user is not None
@@ -151,15 +170,6 @@ async def create_donation_checkout(
         reporter = user.username
     elif user is not None and not data.reporter:
         reporter = user.username
-
-    payment_methods = {
-        "bank_transfer": ["bank_transfer"],
-        "e_wallet": ["gopay", "ovo", "shopeepay"],
-        "qris": ["other_qris"],
-    }
-    selected_method = data.payment_method or "bank_transfer"
-    if selected_method not in payment_methods:
-        raise HTTPException(status_code=422, detail="Unsupported payment method")
 
     donation = Donation(
         donation_uuid=uuid.uuid4(),
@@ -186,7 +196,7 @@ async def create_donation_checkout(
             order_id=order_id,
             amount=data.amount,
             name=reporter,
-            enabled_payments=payment_methods[selected_method],
+            enabled_payments=list(CHECKOUT_METHODS[method][2]),
         )
         db.commit()
     except Exception as exc:

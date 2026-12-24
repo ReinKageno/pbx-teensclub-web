@@ -1,7 +1,7 @@
 
 from datetime import date, datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.models.enums import GoalStatus
 
@@ -14,6 +14,13 @@ class GoalBase(BaseModel):
     end_date: date | None = None
 
 class GoalCreate(GoalBase):
+    target_amount: int = Field(gt=0)
+
+    @model_validator(mode='after')
+    def validate_dates(self):
+        if self.end_date and self.end_date < self.start_date:
+            raise ValueError("End date must be on or after the start date")
+        return self
     pass
 
 class GoalResponse(GoalBase):

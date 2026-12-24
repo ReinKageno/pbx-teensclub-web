@@ -188,9 +188,11 @@
           <legend class="group-label">Jumlah donasi</legend>
           <div class="amount-wrap">
             <span class="currency-prefix" aria-hidden="true">Rp</span>
-            <input class="form-control amount-input" id="amount" name="amount" type="number" min="1000" step="1000"
-                   inputmode="numeric" placeholder="0" aria-label="Donation amount in Indonesian rupiah" required>
+            <input class="form-control amount-input" id="amount" name="amount" type="number" min="{{ default_minimum }}" step="1"
+                   inputmode="numeric" placeholder="0" aria-label="Donation amount in Indonesian rupiah"
+                   aria-describedby="amount-minimum" required>
           </div>
+          <small class="field-help" id="amount-minimum" aria-live="polite">Minimum Rp{{ "{:,}".format(default_minimum).replace(",", ".") }}</small>
           <div class="amount-presets" aria-label="Suggested donation amounts">
             <button class="preset-button" type="button" data-amount="25000" aria-pressed="false">Rp25.000</button>
             <button class="preset-button" type="button" data-amount="50000" aria-pressed="false">Rp50.000</button>
@@ -208,13 +210,12 @@
         <fieldset class="form-field" style="padding: 0; border: 0; margin-inline: 0;">
           <legend class="group-label">Payment method</legend>
           <div class="payment-options" role="group" aria-label="Choose a payment method">
-            <button class="payment-button" type="button" data-method="bank_transfer" aria-pressed="true">Bank
-              transfer<span>Virtual account</span></button>
-            <button class="payment-button" type="button" data-method="e_wallet" aria-pressed="false">
-              E-wallet<span>GoPay · OVO · ShopeePay</span>
-            </button>
-            <button class="payment-button" type="button" data-method="qris" aria-pressed="false">
-              QRIS<span>Scan to pay</span></button>
+            {% for method in payment_methods %}
+              <button class="payment-button" type="button" data-method="{{ method.value }}"
+                      data-minimum="{{ method.minimum }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">
+                {{ method.label }}<span>{{ method.description }}</span>
+              </button>
+            {% endfor %}
           </div>
           <input type="hidden" id="payment-method" name="payment_method" value="bank_transfer">
         </fieldset>

@@ -32,12 +32,30 @@ amountInput.addEventListener('input', () => {
 });
 
 const methodInput = document.getElementById('payment-method');
-document.querySelectorAll('.payment-button').forEach((button) => {
+const minimumHelp = document.getElementById('amount-minimum');
+const paymentButtons = document.querySelectorAll('.payment-button');
+const currency = new Intl.NumberFormat('id-ID');
+
+function selectPaymentMethod(button) {
+    const minimum = Number(button.dataset.minimum);
+    methodInput.value = button.dataset.method;
+    amountInput.min = String(minimum);
+    minimumHelp.textContent = `Minimum Rp${currency.format(minimum)}`;
+    paymentButtons.forEach((method) => method.setAttribute('aria-pressed', String(method === button)));
+    presetButtons.forEach((preset) => {
+        preset.disabled = Number(preset.dataset.amount) < minimum;
+        if (preset.disabled) preset.setAttribute('aria-pressed', 'false');
+    });
+}
+
+paymentButtons.forEach((button) => {
     button.addEventListener('click', () => {
-        document.querySelectorAll('.payment-button').forEach((method) => method.setAttribute('aria-pressed', String(method === button)));
-        methodInput.value = button.dataset.method;
+        selectPaymentMethod(button);
     });
 });
+const initialMethod = Array.from(paymentButtons).find((button) => button.dataset.method === methodInput.value)
+    || paymentButtons[0];
+if (initialMethod) selectPaymentMethod(initialMethod);
 
 const donationForm = document.getElementById('donation-form');
 const checkoutButton = document.getElementById('checkout-button');
