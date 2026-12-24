@@ -24,7 +24,14 @@ from app.functions.donation_filter import (
     monthly_income_expense_chart,
     order_donations,
 )
-from app.models import NotificationStatuses, Donation, UserRoles, Users, UserSession
+from app.models import (
+    NotificationStatuses,
+    Donation,
+    Roles,
+    UserRoles,
+    Users,
+    UserSession,
+)
 from app.models.enums import GoalStatus, UserStatus
 from app.models.users import UserOracleCode
 from app.schemas.user import AdminUserUpdate, RequestOracleCode
@@ -36,7 +43,7 @@ from app.services.exceptions import (
 
 router = APIRouter(
     prefix="/admin",
-    tags=["Admin",],
+    tags=["Admin", ],
 )
 
 
@@ -68,7 +75,10 @@ def admin_dashboard(
         _linked_reporter_donations = linked_reporter_donations(
             donations[:TRANSACTION_PAGE_SIZE],
         )
-        _modified_by_usernames, modified_by_registered_users = modified_by_usernames(db, donations)
+        _modified_by_usernames, modified_by_registered_users = modified_by_usernames(
+            db,
+            donations,
+        )
 
         total_incomes, total_expenses, balance = sum_total_donation(db)
 
@@ -120,7 +130,10 @@ def dashboard_donations(
             .limit(TRANSACTION_PAGE_SIZE)
             .all()
         )
-        _modified_by_usernames, modified_by_registered_users = modified_by_usernames(db, donations)
+        _modified_by_usernames, modified_by_registered_users = modified_by_usernames(
+            db,
+            donations,
+        )
         _linked_reporter_donations = linked_reporter_donations(
             donations[:TRANSACTION_PAGE_SIZE],
         )
@@ -240,12 +253,38 @@ def dashboard_users(
     query = db.query(Users)
     if q.strip():
         term = f"%{q.strip()}%"
-        query = query.filter(or_(
-            Users.username.ilike(term),
-            Users.display_name.ilike(term),
-            Users.email.ilike(term),
-        ))
+        query = query.filter(
+            or_(
+                Users.username.ilike(term),
+                Users.display_name.ilike(term),
+                Users.email.ilike(term),
+            ),
+        )
     users = query.order_by(Users.created_at.desc()).limit(100).all()
+
+    role_names_by_user: dict[UUID, list[str]] = {}
+    if users:
+        role_rows = (
+            db.query(UserRoles.user_uuid, Roles.name)
+            .join(Roles, Roles.id == UserRoles.role_id)
+            .filter(UserRoles.user_uuid.in_([account.user_uuid for account in users]))
+            .order_by(Roles.name)
+            .all()
+        )
+        for user_uuid, role_name in role_rows:
+            role_names_by_user.setdefault(user_uuid, []).append(role_name)
+
+    role = (
+        db.scalar(
+            select(Roles.name)
+            .select_from(UserRoles)
+            .join(Roles, Roles.id == UserRoles.role_id)
+            .filter(UserRoles.user_uuid == admin.user_uuid),
+        )
+    )
+    if not role:
+        raise HTTPException(status_code=403, detail="Forbidden")
+
     return templates.TemplateResponse(
         request=request,
         name="dashboard/dashboard_admin.users.html",
@@ -254,7 +293,7 @@ def dashboard_users(
             "q": q,
             "current_user": {
                 "display_name": admin.username,
-                "role": "Administrator",
+                "role": role.replace('_', ' ').title(),
                 "user_id": admin.user_uuid,
             },
             "current_year": datetime.now(timezone.utc).year,
@@ -272,12 +311,19 @@ def update_user(
     user = _get_managed_user(user_uuid, db)
     updates = changes.model_dump(exclude_unset=True, exclude_none=True)
     if not updates:
-        raise HTTPException(status_code=422, detail="Provide at least one field to update")
+        raise HTTPException(
+            status_code=422,
+            detail="Provide at least one field to update",
+        )
 
-    if updates.get(
-            "status",
-    ) == UserStatus.SUSPENDED and user.user_uuid == admin.user_uuid:
-        raise HTTPException(status_code=409, detail="You cannot suspend your own administrator account")
+    if (
+            updates.get("status", ) == UserStatus.SUSPENDED and
+            user.user_uuid == admin.user_uuid
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="You cannot suspend your own administrator account",
+        )
 
     username = updates.get("username")
     if username is not None:
@@ -285,9 +331,10 @@ def update_user(
             raise HTTPException(status_code=422, detail="Username cannot be blank")
         duplicate = db.scalar(
             select(Users.user_uuid).where(
-            Users.username == username,
+                Users.username == username,
                 Users.user_uuid != user.user_uuid,
-        ))
+            ),
+        )
         if duplicate is not None:
             raise HTTPException(status_code=409, detail="Username is already used")
 
@@ -320,7 +367,11 @@ def update_user(
     return response
 
 
-@router.delete("/users/{user_uuid}", status_code=status.HTTP_204_NO_CONTENT, tags=["User"])
+@router.delete(
+    "/users/{user_uuid}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["User"],
+)
 def delete_user(
     user_uuid: UUID,
     admin: Users = Depends(get_current_admin),
@@ -328,19 +379,26 @@ def delete_user(
 ):
     user = _get_managed_user(user_uuid, db)
     if user.user_uuid == admin.user_uuid:
-        raise HTTPException(status_code=409, detail="You cannot delete your own administrator account")
+        raise HTTPException(
+            status_code=409,
+            detail="You cannot delete your own administrator account",
+        )
 
     try:
         # Preserve financial history while removing links to the deleted account.
-        db.execute(update(Donation).where(
-            Donation.reporter_uuid == user.user_uuid,
-        ).values(reporter_uuid=None)
+        db.execute(
+            update(Donation).where(
+                Donation.reporter_uuid == user.user_uuid,
+            ).values(reporter_uuid=None),
         )
-        db.execute(update(Donation).where(
-            Donation.last_modified_by_uuid == user.user_uuid,
-        ).values(last_modified_by_uuid=None)
+        db.execute(
+            update(Donation).where(
+                Donation.last_modified_by_uuid == user.user_uuid,
+            ).values(last_modified_by_uuid=None),
         )
-        db.execute(delete(NotificationStatuses).where(NotificationStatuses.user_id == user.id))
+        db.execute(
+            delete(NotificationStatuses).where(NotificationStatuses.user_id == user.id),
+        )
         db.execute(delete(UserSession).where(UserSession.user_id == user.id))
         db.execute(delete(UserRoles).where(UserRoles.user_uuid == user.user_uuid))
         db.delete(user)
@@ -367,11 +425,11 @@ async def oracle_recruit(
     request: RequestOracleCode,
     response: Response,
     user: Users = Depends(get_current_user),
-    db: Session =Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     oracle_code = db.scalars(
         select(UserOracleCode)
-        .where(UserOracleCode.user_uuid == user.user_uuid)
+        .where(UserOracleCode.user_uuid == user.user_uuid),
     ).first()
 
     if not oracle_code:
@@ -392,7 +450,7 @@ async def oracle_recruit(
         try:
             user_role = db.scalars(
                 select(UserRoles)
-                .where(UserRoles.user_uuid == user.user_uuid)
+                .where(UserRoles.user_uuid == user.user_uuid),
             ).first()
 
             if not user_role:
@@ -404,7 +462,7 @@ async def oracle_recruit(
                 user_role.role_id = 1
                 response.status_code = status.HTTP_202_ACCEPTED
                 logger.info(
-                    f"Reserved user {user.username} has found, creator is back."
+                    f"Reserved user {user.username} has found, creator is back.",
                 )
             else:
                 user_role.role_id = 2
@@ -414,17 +472,21 @@ async def oracle_recruit(
         except SQLAlchemyError as SQLErr:
             db.rollback()
             logger.exception("Failed to update user role")
-            raise HTTPException(status_code=500, detail="Failed to update user role") from SQLErr
+            raise HTTPException(
+                status_code=500,
+                detail="Failed to update user role",
+            ) from SQLErr
 
 
 @router.post("/oracle-room/get-code/generate", tags=['Oracle'])
-def setup_oracle_code(response: Response, user: Users = Depends(get_current_user),
-    db: Session = Depends(get_db)
+def setup_oracle_code(
+    response: Response, user: Users = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     try:
         current_code = db.scalars(
             select(UserOracleCode)
-            .where(UserOracleCode.user_uuid == user.user_uuid)
+            .where(UserOracleCode.user_uuid == user.user_uuid),
         ).all()
 
         if current_code:
@@ -450,7 +512,10 @@ def setup_oracle_code(response: Response, user: Users = Depends(get_current_user
     except SQLAlchemyError as SQLErr:
         db.rollback()
         logger.exception("Failed to generate oracle code")
-        raise HTTPException(status_code=500, detail="Failed to generate oracle code") from SQLErr
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to generate oracle code",
+        ) from SQLErr
     finally:
         db.close()
 
@@ -462,5 +527,5 @@ def oracle_code_page(request: Request, user: Users = Depends(get_optional_user))
         name="oracle/code.html",
         context={
             'logged_in': bool(user),
-        }
+        },
     )

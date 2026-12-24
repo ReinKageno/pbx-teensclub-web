@@ -3,7 +3,6 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Form
 from fastapi.responses import HTMLResponse, JSONResponse
-from pydantic import ValidationError
 from sqlalchemy import case, func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -15,15 +14,15 @@ from app.api.payment.midtrans import (
     verify_notification_signature,
 )
 from app.core import app_config
+from app.database.session import get_db
+from app.dependencies.donation import DonationType
+from app.functions import min_donation_amount
 from app.functions.midtrans_donations import (
     amount_matches,
     donation_order_id,
     find_midtrans_donation,
     reconcile_midtrans_donation,
 )
-from app.database.session import get_db
-from app.dependencies.donation import DonationType
-from app.functions import min_donation_amount
 from app.functions.user_services import (
     get_current_admin,
     get_optional_user,
@@ -246,8 +245,11 @@ async def midtrans_notification(request: Request, db: Session = Depends(get_db))
     return JSONResponse({"status": "ok"})
 
 
-def process_midtrans_notification(payload: dict, db: Session) -> None:
+def process_midtrans_notification(payload: dict[str, str], db: Session) -> None:
     order_id = payload.get("order_id")
+    if not order_id:
+        raise HTTPException(status_code=404, detail="Order id not found")
+
     try:
         donation = find_midtrans_donation(db, order_id)
     except ValueError:
@@ -403,12 +405,12 @@ def donation_leaderboard(
                 "Donation leaderboard is empty: confirmed_income=%d, linked_accounts=%d, active_linked=%d",
                 *counts,
             )
-else:
-    logger.info(
-        "Donation leaderboard loaded: page=%d, rows=%d",
-        page,
-        len(rows),
-    )
+        else:
+            logger.info(
+                "Donation leaderboard loaded: page=%d, rows=%d",
+                page,
+                len(rows),
+            )
 
     except SQLAlchemyError:
         logger.exception("Failed to fetch donation leaderboard: page=%d", page)

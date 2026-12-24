@@ -24,3 +24,12 @@ class GoalStatus(str, Enum):
 class UserStatus(str, Enum):
     ACTIVE = "active"
     SUSPENDED = "suspended"
+
+
+class UserRoles(tuple, Enum):
+    SUPERADMIN = ("super_admin", 1)
+    ADMIN = ("admin", 2)
+    MODERATOR = ("moderator", 3)
+    TREASURER = ("treasurer", 4)
+    USER = ("user", 5)
+    GUEST = ("guest", 6)

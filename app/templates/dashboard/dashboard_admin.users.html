@@ -27,10 +27,31 @@
           <tr>
             <td><strong>{{ account.display_name }}</strong><small>@{{ account.username }}</small></td>
             <td>{{ account.email }}</td>
-            <td>{{ "Administrator" if account.is_admin else "Member" }}</td>
+              {% set role_names = role %}
+              <td>
+                  {% if role_names %}
+                      {% for role_name in role_names %}
+                          {{ "Administrator" if role_name in ["admin", "super_admin", "moderator"] else role_name.replace("_", " ").title() }}
+                                  {% if not loop.last %}, {% endif %}
+                      {% endfor %}
+                  {% else %}
+                      Member
+                  {% endif %}
+              </td>
             <td><span class="status status-{{ account.status.value }}">{{ account.status.value | title }}</span></td>
             <td>{{ account.created_at.strftime('%d %b %Y') if account.created_at else "-" }}</td>
-            <td><button class="manage-user" type="button" data-user-id="{{ account.user_id }}" data-username="{{ account.username }}" data-display-name="{{ account.display_name }}" data-status="{{ account.status.value }}" data-self="{{ 'true' if account.user_id == current_user.user_id else 'false' }}">Manage</button></td>
+              <td>
+                  <button
+                          class="manage-user"
+                          type="button"
+                          data-user-id="{{ account.user_uuid }}"
+                          data-username="{{ account.username }}"
+                          data-display-name="{{ account.display_name }}"
+                          data-status="{{ account.status.value }}"
+                          data-self="{{ 'true' if account.user_uuid == current_user.user_id else 'false' }}">
+                      Manage
+                  </button>
+              </td>
           </tr>
           {% endfor %}
         </tbody>
