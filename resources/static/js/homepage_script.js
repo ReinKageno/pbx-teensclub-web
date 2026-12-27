@@ -145,17 +145,3 @@ function animate(time) {
 }
 
 requestAnimationFrame(animate);
-
-async function updateLoginButton() {
-    const response = await fetch("/auth/session", {
-        credentials: "same-origin"
-    });
-
-    const data = await response.json();
-
-    if (data.authenticated) {
-        document.getElementById("loginButton")?.remove();
-    }
-}
-
-await updateLoginButton();

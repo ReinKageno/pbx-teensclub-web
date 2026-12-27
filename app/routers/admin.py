@@ -207,6 +207,10 @@ def dashboard_goals(
         key=lambda goal: (goal["end_date"] or goal["start_date"], goal["id"]),
         reverse=True,
     )
+    upcoming_goals = sorted(
+        (goal for goal in goals if goal["status"] == GoalStatus.UPCOMING),
+        key=lambda goal: (goal["start_date"], goal["id"]),
+    )
 
     context = {
         "current_user": {"display_name": user.username, "role": "Administrator"},
@@ -214,6 +218,7 @@ def dashboard_goals(
         "current_goal": active_goals[0] if active_goals else None,
         "secondary_goals": active_goals[1:],
         "history_goals": history_goals,
+        "upcoming_goals": upcoming_goals,
     }
     return templates.TemplateResponse(
         request=request,
@@ -249,7 +254,7 @@ def dashboard_users(
         )
     users = query.order_by(Users.created_at.desc()).limit(100).all()
 
-    role = get_user_role_name(admin)
+    role = get_user_role_name(admin, db)
     if not role:
         raise HTTPException(status_code=403, detail="Forbidden")
 

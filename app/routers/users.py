@@ -62,12 +62,6 @@ def login(request: Request, login_form: UserLoginForm, db: Session = Depends(get
             detail="Password cannot be empty"
         )
 
-    # Debug only
-    raise HTTPException(
-        status_code=401,
-        detail="Debug error test awiowowowako."
-    )
-
     form_identity = login_form.identity.lower().replace(" ", "")
 
     try:

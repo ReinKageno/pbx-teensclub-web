@@ -71,14 +71,7 @@ loginForm.addEventListener("submit", async (event) => {
         window.location.href = data.redirect_url;
 
     } catch (error) {
-        const errorMessage = Array.isArray(error.detail)
-            ? error.detail[0].msg
-            : error.detail;
-        showMessage(
-            errorMessage || "Login failed. Unexpected error!",
-            "error"
-        );
-
+        showMessage(error.message || "Login failed. Unexpected error!", "error");
     } finally {
         loginBtn.disabled = false;
         loginBtn.textContent = "Sign In";
@@ -88,6 +81,6 @@ loginForm.addEventListener("submit", async (event) => {
 
 function showMessage(text, type) {
     message.textContent = text;
-    message.className = type;
+    message.className = `login-message ${type}`;
     message.style.display = "block";
 }

@@ -13,7 +13,7 @@ from app.functions.donation_services import schedule_update_goal
 from app.functions.frontend import rupiah_filter
 from app.functions.internal import run_migration
 from app.functions.oracle import code_clear_schedule
-from app.routers import admin, application, goal, pages, donations, users
+from app.routers import admin, application, donations, goal, pages, personal_users, users
 from app.services.exceptions import (
     UnableToFetchIPAddressError,
     UnableToUpgradeAlembicError,
@@ -60,6 +60,7 @@ app.include_router(goal.router)
 app.include_router(donations.router)
 app.include_router(users.router_user)
 app.include_router(users.router_notification)
+app.include_router(personal_users.router)
 app.include_router(pages.router)
 
 templates.env.filters["rupiah"] = rupiah_filter

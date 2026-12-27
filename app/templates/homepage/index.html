@@ -11,7 +11,7 @@
         rel="stylesheet">
 </head>
 <body>
-  {% include "components/developer_menu.html" %}
+{% include "components/developer_menu.html" %}
 <header class="top-nav">
   <div class="nav-logo">
     <img src="/static/assets/img/tc-trip_logo.png" alt="Logo Teensclub Trip">
@@ -21,7 +21,7 @@
     <a href="#about" class="pill pill-blue">About us</a>
     <a href="#gallery" class="pill pill-purple">Gallery</a>
     <a href="/login" class="pill pill-green" id="loginButton">Login</a>
-    <a href="#saving" class="pill pill-pink">Saving box</a>
+    <a href="#" class="pill pill-pink">Saving box</a>
     <a href="/donation" class="pill pill-cyan">Donation</a>
   </nav>
 </header>
@@ -37,8 +37,10 @@
     <div class="about-card">
       <h1>About us</h1>
       <p>
-        Teens Club Trip adalah tempat bagi para remaja untuk seru-seruan, mencoba hal baru, dan menciptakan kenangan bersama!
-        Berawal dari ide dan semangat para teens, kegiatan ini menjadi kesempatan untuk saling mengenal lebih dekat, membangun pertemanan,
+        Teens Club Trip adalah tempat bagi para remaja untuk seru-seruan, mencoba hal baru, dan menciptakan kenangan
+        bersama!
+        Berawal dari ide dan semangat para teens, kegiatan ini menjadi kesempatan untuk saling mengenal lebih dekat,
+        membangun pertemanan,
         tentunya dengan Kak Kunti yang turut mendampingi. Mulai dari camping, menginap di villa, jalan-jalan ke market,
         hingga main games bareng, selalu ada cerita seru di setiap perjalanan~!
       </p>
@@ -90,5 +92,20 @@
 </footer>
 
 <script src="/static/js/homepage_script.js"></script>
+<script>
+    async function updateLoginButton() {
+        const response = await fetch("/auth/session", {
+            credentials: "same-origin"
+        });
+
+        const data = await response.json();
+
+        if (data.authenticated) {
+            document.getElementById("loginButton")?.remove();
+        }
+    }
+
+    updateLoginButton().catch(console.error);
+</script>
 </body>
 </html>
