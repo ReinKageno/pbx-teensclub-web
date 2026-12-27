@@ -41,6 +41,27 @@ def new_goal_page(
     )
 
 
+@router.get("/{goal_id}/edit", include_in_schema=False)
+def edit_goal_page(
+    goal_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: Users = Depends(get_current_admin),
+):
+    goal = db.get(Goal, goal_id)
+    if goal is None:
+        raise HTTPException(status_code=404, detail="Goal not found")
+    return templates.TemplateResponse(
+        request=request,
+        name="dashboard/dashboard_admin.goal_new.html",
+        context={
+            "current_user": {"display_name": user.username, "role": "Administrator"},
+            "current_year": datetime.now(timezone.utc).year,
+            "goal": goal,
+        },
+    )
+
+
 @router.post("/new", response_model=GoalResponse)
 def create_goal(
     goal: GoalCreate,

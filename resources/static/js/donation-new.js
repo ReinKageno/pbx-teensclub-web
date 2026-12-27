@@ -66,9 +66,10 @@ const showCheckoutStatus = (message) => {
 };
 
 async function refreshDonationStatus(orderId, attempts = 1) {
+    const statusOrderId = orderId.replace(/([0-9a-f]{8})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{12})$/i, '$1$2$3$4$5');
     for (let attempt = 0; attempt < attempts; attempt++) {
         try {
-            const response = await fetch(`/donation/midtrans/status/${encodeURIComponent(orderId)}`, {
+            const response = await fetch(`/donation/midtrans/status/${encodeURIComponent(statusOrderId)}`, {
                 method: 'POST',
             });
             if (!response.ok) throw new Error('Status unavailable');

@@ -28,6 +28,7 @@
         <span>Started {{ current_goal.start_date.strftime("%d %b %Y") }}</span>
         {% if current_goal.end_date %}<span>Target date {{ current_goal.end_date.strftime("%d %b %Y") }}</span>{% endif %}
       </div>
+      <a class="goal-edit-link" href="/goal/{{ current_goal.id }}/edit">Edit goal</a>
     </div>
     <div class="goal-feature-progress">
       <div class="goal-amounts">
@@ -68,6 +69,7 @@
           <span>Starts {{ goal.start_date.strftime("%d %b %Y") }}</span>
           <span>Target {{ goal.target_amount | rupiah }}</span>
         </div>
+        <a class="goal-edit-link" href="/goal/{{ goal.id }}/edit">Edit goal</a>
       </article>
     </div>
     {% endfor %}
@@ -92,6 +94,7 @@
           <div class="progress-bar" style="width: {{ goal.progress }}%"></div>
         </div>
         <div class="goal-secondary-footer"><span>{{ goal.current_amount | rupiah }} raised</span><span>of {{ goal.target_amount | rupiah }}</span></div>
+        <a class="goal-edit-link" href="/goal/{{ goal.id }}/edit">Edit goal</a>
       </article>
     </div>
     {% endfor %}
@@ -116,6 +119,7 @@
         aria-valuenow="{{ goal.progress | round | int }}" aria-valuemin="0" aria-valuemax="100">
         <div class="progress-bar" style="width: {{ goal.progress }}%"></div>
       </div>
+      <a class="goal-edit-link" href="/goal/{{ goal.id }}/edit">Edit goal</a>
     </article>
     {% endfor %}
   </div>

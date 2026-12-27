@@ -38,6 +38,15 @@
 .goal-date-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .goal-form-actions { justify-content: flex-end; border-top: 1px solid var(--border, #49505a); padding-top: 18px; margin-top: 24px; }
 .goal-form-message { margin: 16px 0 0; color: #ff9e98; }
+.goal-edit-link {
+    display: inline-block;
+    margin-top: 12px;
+    color: var(--gold, #e6b950);
+    font-weight: 700;
+    font-size: 14px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
 @media (max-width: 600px) {
     .goal-date-fields { grid-template-columns: 1fr; }
     .goal-form-actions > * { flex: 1; }

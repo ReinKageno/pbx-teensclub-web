@@ -28,12 +28,14 @@ goalForm.addEventListener('submit', async (event) => {
     }
 
     const button = goalForm.querySelector('button[type="submit"]');
+    const method = goalForm.dataset.method || 'POST';
+    const buttonLabel = button.textContent;
     button.disabled = true;
-    button.textContent = 'Creating…';
+    button.textContent = method === 'PUT' ? 'Saving…' : 'Creating…';
     goalMessage.hidden = true;
     try {
         const response = await fetch(goalForm.action, {
-            method: 'POST',
+            method,
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({
                 name,
@@ -47,13 +49,13 @@ goalForm.addEventListener('submit', async (event) => {
             const data = await response.json().catch(() => null);
             const detail = data?.detail;
             throw new Error(Array.isArray(detail) ? detail.map(item => item.msg).join(' ')
-                : typeof detail === 'string' ? detail : 'Could not create the goal. Please try again.');
+                : typeof detail === 'string' ? detail : 'Could not save the goal. Please try again.');
         }
         window.location.assign('/admin/goals');
     } catch (error) {
-        goalMessage.textContent = error.message || 'Could not create the goal. Please try again.';
+        goalMessage.textContent = error.message || 'Could not save the goal. Please try again.';
         goalMessage.hidden = false;
         button.disabled = false;
-        button.textContent = 'Create goal';
+        button.textContent = buttonLabel;
     }
 });

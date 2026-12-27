@@ -1,5 +1,5 @@
 {% extends "dashboard/dashboard_admin.base.html" %}
-{% block title %}Create goal | Community Fund{% endblock %}
+{% block title %}{{ "Edit" if goal else "Create" }} goal | Community Fund{% endblock %}
 {% block goals_nav_class %}active{% endblock %}
 {% block goals_nav_current %}aria-current="page"{% endblock %}
 {% block extra_styles %}<link rel="stylesheet" href="/static/css/goal-form.css">{% endblock %}
@@ -8,44 +8,44 @@
   <div class="page-heading">
     <div>
       <p class="eyebrow">COMMUNITY TARGETS</p>
-      <h1>Create a goal</h1>
-      <p class="subtitle">Set a fundraising target and the dates for your community goal.</p>
+      <h1>{{ "Edit goal" if goal else "Create a goal" }}</h1>
+      <p class="subtitle">{{ "Update your community goal details and dates." if goal else "Set a fundraising target and the dates for your community goal." }}</p>
     </div>
   </div>
   <section class="panel goal-form-panel" aria-labelledby="goal-details-heading">
     <div class="panel-heading">
       <div><span class="panel-symbol">◎</span><h2 id="goal-details-heading">Goal details</h2></div>
     </div>
-    <form id="goal-create-form" action="/goal/new" method="post">
+    <form id="goal-create-form" action="{{ '/goal/' ~ goal.id if goal else '/goal/new' }}" method="post" data-method="{{ 'PUT' if goal else 'POST' }}">
       <div class="goal-form-fields">
         <div class="goal-field">
           <label for="goal-name">Goal name <span aria-hidden="true">*</span></label>
-          <input class="form-control" id="goal-name" name="name" maxlength="100" required placeholder="e.g. Community library">
+          <input class="form-control" id="goal-name" name="name" maxlength="100" required value="{{ goal.name if goal else '' }}" placeholder="e.g. Community library">
         </div>
         <div class="goal-field">
           <label for="goal-description">Description <small>Optional</small></label>
-          <textarea class="form-control" id="goal-description" name="description" maxlength="500" rows="4" placeholder="What will this goal support?"></textarea>
+          <textarea class="form-control" id="goal-description" name="description" maxlength="500" rows="4" placeholder="What will this goal support?">{{ (goal.description or '') if goal else '' }}</textarea>
         </div>
         <div class="goal-field">
           <label for="goal-target">Target amount <span aria-hidden="true">*</span></label>
-          <div class="goal-amount-input"><span aria-hidden="true">Rp</span><input class="form-control" id="goal-target" name="target_amount" type="number" min="1" step="1" required placeholder="1000000" aria-describedby="goal-target-help"></div>
+          <div class="goal-amount-input"><span aria-hidden="true">Rp</span><input class="form-control" id="goal-target" name="target_amount" type="number" min="1" step="1" required value="{{ goal.target_amount if goal else '' }}" placeholder="1000000" aria-describedby="goal-target-help"></div>
           <small id="goal-target-help">Enter the amount in Indonesian rupiah.</small>
         </div>
         <div class="goal-date-fields">
           <div class="goal-field">
             <label for="goal-start">Start date <span aria-hidden="true">*</span></label>
-            <input class="form-control" id="goal-start" name="start_date" type="date" value="{{ today }}" required>
+            <input class="form-control" id="goal-start" name="start_date" type="date" value="{{ goal.start_date.isoformat() if goal else today }}" required>
           </div>
           <div class="goal-field">
             <label for="goal-end">End date <small>Optional</small></label>
-            <input class="form-control" id="goal-end" name="end_date" type="date">
+            <input class="form-control" id="goal-end" name="end_date" type="date" value="{{ goal.end_date.isoformat() if goal and goal.end_date else '' }}">
           </div>
         </div>
       </div>
       <p id="goal-form-message" class="goal-form-message" role="alert" hidden></p>
       <div class="goal-form-actions">
         <a class="goal-cancel-button" href="/admin/goals">Cancel</a>
-        <button class="goal-primary-button" type="submit">Create goal</button>
+        <button class="goal-primary-button" type="submit">{{ "Save changes" if goal else "Create goal" }}</button>
       </div>
     </form>
   </section>
