@@ -11,25 +11,17 @@ from app import logger, templates
 from app.database.session import get_db
 from app.dependencies.user import UserLoginForm, UserRegisterForm
 from app.functions import (
-    get_current_user,
-    sys_hash_password,
+    create_user_session, get_current_admin, get_current_user, registration_user_exist, sys_hash_password,
     verify_password,
-    registration_user_exist,
-    get_current_admin,
-    create_user_session,
 )
 from app.functions.user_services import (
     get_optional_session,
     get_optional_user,
 )
-from app.models import (
-    Roles,
-    UserRoles,
-    Users,
-    UserSession,
-)
+from app.models import (Roles, UserRoles, UserSession, Users)
 from app.models.enums import UserStatus
 from app.schemas.notification import NotificationSchema, NotificationStatusSchema
+from app.services import AppError
 from app.services.exceptions import ResourceUnderConstructionError
 
 router_user = APIRouter(
@@ -40,6 +32,20 @@ router_notification = APIRouter(
     prefix="/notification",
     tags=["Event", "User"],
 )
+
+
+@router_user.get("/auth/session")
+async def check_session(request: Request, db: Session = Depends(get_db)):
+    session_id = request.cookies.get("session_id")
+
+    if not session_id:
+        return {"authenticated": False}
+
+    session = db.query(UserSession).filter(
+        UserSession.session_id == session_id
+    ).first()
+
+    return {"authenticated": session is not None}
 
 
 @router_user.post("/api/login")
@@ -56,15 +62,27 @@ def login(request: Request, login_form: UserLoginForm, db: Session = Depends(get
             detail="Password cannot be empty"
         )
 
+    # Debug only
+    raise HTTPException(
+        status_code=401,
+        detail="Debug error test awiowowowako."
+    )
+
     form_identity = login_form.identity.lower().replace(" ", "")
 
-    user = db.scalar(
-        select(Users)
-        .where(or_(
-            Users.username == form_identity,
-            Users.email == form_identity,
-        ))
-    )
+    try:
+        user = db.scalar(
+            select(Users)
+            .where(or_(
+                Users.username == form_identity,
+                Users.email == form_identity,
+            ))
+        )
+    except (SQLAlchemyError, AppError):
+        raise HTTPException(
+            status_code=500,
+            detail="Internal server error"
+        )
 
     if not user:
         raise HTTPException(
@@ -120,7 +138,7 @@ def page_login(request: Request, session = Depends(get_optional_session)):
     else:
         return templates.TemplateResponse(
             request=request,
-            name="user/user.login.html",
+            name="user/page.login.html",
         )
 
 

@@ -156,6 +156,29 @@
           transform: none;
       }
 
+      .back-btn {
+          width: 100%;
+          padding: 14px;
+          margin-bottom: 1rem;
+          background: #292936;
+          color: #d4d4dc;
+          border: 1px solid #3b3b49;
+          border-radius: 9px;
+          font-size: 15px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: 0.2s;
+      }
+
+      .back-btn:hover {
+          background: #383846;
+          transform: translateY(-1px);
+      }
+
+      .back-btn:active {
+          transform: translateY(0);
+      }
+
       .return-btn {
           width: 100%;
           padding: 14px;
@@ -240,13 +263,17 @@
 
   <p class="subtitle">
     {% if logged_in %}
-    You're currently signed in.
-    Press the button below to log out of your account.
+      You're currently signed in.
+      Press the button below to log out of your account.
     {% else %}
-    You're not logged in any account.
-    You do not need to log out.
+      You're not logged in any account.
+      You do not need to log out.
     {% endif %}
   </p>
+
+  <button class="back-btn" id="backButton" type="button">
+    &#x2190; Go Back
+  </button>
 
   <button class="logout-btn" id="logoutButton" type="button">
     Log Out
@@ -269,6 +296,15 @@
     const logoutButton = document.getElementById("logoutButton");
     const homeButton = document.getElementById("homeButton");
     const message = document.getElementById("message");
+    const backButton = document.getElementById("backButton");
+
+    backButton.addEventListener("click", () => {
+        if (window.history.length > 1) {
+            window.history.back();
+        } else {
+            window.location.href = "/";
+        }
+    });
 
     logoutButton.addEventListener("click", async () => {
         logoutButton.disabled = true;

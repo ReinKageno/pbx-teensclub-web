@@ -11,7 +11,7 @@
         rel="stylesheet">
 </head>
 <body>
-
+  {% include "components/developer_menu.html" %}
 <header class="top-nav">
   <div class="nav-logo">
     <img src="/static/assets/img/tc-trip_logo.png" alt="Logo Teensclub Trip">
@@ -20,9 +20,9 @@
     <a href="#home" class="pill pill-yellow">Home</a>
     <a href="#about" class="pill pill-blue">About us</a>
     <a href="#gallery" class="pill pill-purple">Gallery</a>
-    <a href="#login" class="pill pill-green">Login</a>
+    <a href="/login" class="pill pill-green" id="loginButton">Login</a>
     <a href="#saving" class="pill pill-pink">Saving box</a>
-    <a href="#donation" class="pill pill-cyan">Donation</a>
+    <a href="/donation" class="pill pill-cyan">Donation</a>
   </nav>
 </header>
 
@@ -31,15 +31,6 @@
     <img src="/static/assets/img/tc-trip_logo.png" alt="Teensclub Trip Logo Utama">
   </div>
 </section>
-
-<nav class="secondary-nav">
-  <a href="#home" class="pill pill-yellow">Home</a>
-  <a href="#about" class="pill pill-blue">About us</a>
-  <a href="#gallery" class="pill pill-purple">Gallery</a>
-  <a href="#login" class="pill pill-green">Login</a>
-  <a href="#saving" class="pill pill-pink">Saving box</a>
-  <a href="#donation" class="pill pill-cyan">Donation</a>
-</nav>
 
 <section id="about" class="about-section">
   <div class="about-container">
