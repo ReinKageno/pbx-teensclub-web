@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import (
     DateTime,
@@ -17,7 +17,7 @@ from app.models.enums import UserStatus
 
 
 class Users(Base):
-    __tablename__ = "identity_users"
+    __tablename__  = "identity_users"
     __table_args__ = (
         UniqueConstraint("user_uuid", name="uq_user_uuid"),
         UniqueConstraint("id", name="uq_user_id"),
@@ -53,16 +53,16 @@ class Users(Base):
         nullable=False,
     )
 
-    password_hash: Mapped[str] = mapped_column(
+    password_hash: Mapped[str]   = mapped_column(
         String(255),
         nullable=False,
     )
-    status: Mapped[UserStatus] = mapped_column(
+    status: Mapped[UserStatus]   = mapped_column(
         Enum(
             UserStatus,
             native_enum=False,
             create_constraint=True,
-            name="userstatus"
+            name="userstatus",
         ),
         server_default="ACTIVE",
         nullable=False,
@@ -71,6 +71,7 @@ class Users(Base):
         DateTime(timezone=True),
         server_default=func.now(),
     )
+
 
 class UserSession(Base):
     __tablename__ = "auth_session"
@@ -109,6 +110,7 @@ class UserSession(Base):
         DateTime(timezone=True),
     )
 
+
 class UserOracleCode(Base):
     __tablename__ = "oracle_code"
 
@@ -137,5 +139,5 @@ class UserOracleCode(Base):
     expires_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
-        default=lambda: datetime.now(timezone.utc) + timedelta(minutes=5)
+        default=lambda: datetime.now(timezone.utc) + timedelta(minutes=5),
     )

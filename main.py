@@ -29,10 +29,9 @@ async def lifespan(_: FastAPI):
     setup_logging("logs", "app.log", app_config.debug)
 
     stop_event = asyncio.Event()
-    updater_task = [
-        asyncio.create_task(schedule_update_goal(60, stop_event)),
-        asyncio.create_task(code_clear_schedule(720, stop_event)),
-    ]
+    updater_task = [asyncio.create_task(schedule_update_goal(60, stop_event)),]
+    if app_config.oracle_mode:
+        updater_task.append(asyncio.create_task(code_clear_schedule(720, stop_event)))
     try:
         yield
     finally:

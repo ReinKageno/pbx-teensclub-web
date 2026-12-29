@@ -8,6 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app import logger, templates
+from app.core import app_config
 from app.database.session import get_db
 from app.functions import (
     apply_auth_jitter, get_current_admin, get_current_user, get_optional_user, goal_calculator,
@@ -400,6 +401,12 @@ async def oracle_recruit(
     user: Users = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    if not app_config.oracle_mode:
+        raise HTTPException(
+            status_code=403,
+            detail="Access denied",
+        )
+
     oracle_code = db.scalars(
         select(UserOracleCode)
         .where(UserOracleCode.user_uuid == user.user_uuid),
@@ -456,6 +463,12 @@ def setup_oracle_code(
     response: Response, user: Users = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    if not app_config.oracle_mode:
+        raise HTTPException(
+            status_code=403,
+            detail="Access denied",
+        )
+
     try:
         current_code = db.scalars(
             select(UserOracleCode)
@@ -495,6 +508,12 @@ def setup_oracle_code(
 
 @router.get("/oracle-room/get-code", tags=['Oracle'])
 def oracle_code_page(request: Request, user: Users = Depends(get_optional_user)):
+    if not app_config.oracle_mode:
+        raise HTTPException(
+            status_code=403,
+            detail="Access denied",
+        )
+
     return templates.TemplateResponse(
         request=request,
         name="oracle/code.html",
