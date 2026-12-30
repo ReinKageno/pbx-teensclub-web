@@ -8,6 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app import logger, templates
+from app.core import app_config
 from app.database.session import get_db
 from app.functions import (
     apply_auth_jitter, get_current_admin, get_current_user, get_optional_user, goal_calculator,
@@ -207,6 +208,10 @@ def dashboard_goals(
         key=lambda goal: (goal["end_date"] or goal["start_date"], goal["id"]),
         reverse=True,
     )
+    upcoming_goals = sorted(
+        (goal for goal in goals if goal["status"] == GoalStatus.UPCOMING),
+        key=lambda goal: (goal["start_date"], goal["id"]),
+    )
 
     context = {
         "current_user": {"display_name": user.username, "role": "Administrator"},
@@ -214,6 +219,7 @@ def dashboard_goals(
         "current_goal": active_goals[0] if active_goals else None,
         "secondary_goals": active_goals[1:],
         "history_goals": history_goals,
+        "upcoming_goals": upcoming_goals,
     }
     return templates.TemplateResponse(
         request=request,
@@ -249,7 +255,7 @@ def dashboard_users(
         )
     users = query.order_by(Users.created_at.desc()).limit(100).all()
 
-    role = get_user_role_name(admin)
+    role = get_user_role_name(admin, db)
     if not role:
         raise HTTPException(status_code=403, detail="Forbidden")
 
@@ -395,6 +401,12 @@ async def oracle_recruit(
     user: Users = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    if not app_config.oracle_mode:
+        raise HTTPException(
+            status_code=403,
+            detail="Access denied",
+        )
+
     oracle_code = db.scalars(
         select(UserOracleCode)
         .where(UserOracleCode.user_uuid == user.user_uuid),
@@ -451,6 +463,12 @@ def setup_oracle_code(
     response: Response, user: Users = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    if not app_config.oracle_mode:
+        raise HTTPException(
+            status_code=403,
+            detail="Access denied",
+        )
+
     try:
         current_code = db.scalars(
             select(UserOracleCode)
@@ -490,6 +508,12 @@ def setup_oracle_code(
 
 @router.get("/oracle-room/get-code", tags=['Oracle'])
 def oracle_code_page(request: Request, user: Users = Depends(get_optional_user)):
+    if not app_config.oracle_mode:
+        raise HTTPException(
+            status_code=403,
+            detail="Access denied",
+        )
+
     return templates.TemplateResponse(
         request=request,
         name="oracle/code.html",

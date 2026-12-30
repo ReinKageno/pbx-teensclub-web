@@ -2,7 +2,7 @@
 {% block title %}Goals | Community Fund{% endblock %}
 {% block goals_nav_class %}active{% endblock %}
 {% block goals_nav_current %}aria-current="page"{% endblock %}
-{% block extra_styles %}<link rel="stylesheet" href="/static/css/addition.css">{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="/static/css/addition.css"><link rel="stylesheet" href="/static/css/goal-form.css">{% endblock %}
 {% block content %}
 <div class="page-heading">
   <div>
@@ -10,7 +10,10 @@
     <h1>Goals</h1>
     <p class="subtitle">Track the community’s active goals and celebrate what’s been completed.</p>
   </div>
-  <div class="date-chip"><span>{{ secondary_goals | length + (1 if current_goal else 0) }} active goals</span></div>
+  <div class="goal-heading-actions">
+    <div class="date-chip"><span>{{ secondary_goals | length + (1 if current_goal else 0) }} active goals</span></div>
+    <a class="goal-primary-button" href="/goal/new">Create goal</a>
+  </div>
 </div>
 
 <section aria-labelledby="current-goal-heading">
@@ -25,6 +28,7 @@
         <span>Started {{ current_goal.start_date.strftime("%d %b %Y") }}</span>
         {% if current_goal.end_date %}<span>Target date {{ current_goal.end_date.strftime("%d %b %Y") }}</span>{% endif %}
       </div>
+      <a class="goal-edit-link" href="/goal/{{ current_goal.id }}/edit">Edit goal</a>
     </div>
     <div class="goal-feature-progress">
       <div class="goal-amounts">
@@ -50,6 +54,29 @@
   {% endif %}
 </section>
 
+{% if upcoming_goals %}
+<section class="goal-secondary-section" aria-labelledby="upcoming-goals-heading">
+  <div class="section-heading">
+    <div><p class="eyebrow">SCHEDULED</p><h2 id="upcoming-goals-heading">Upcoming goals</h2></div>
+  </div>
+  <div class="row g-3">
+    {% for goal in upcoming_goals %}
+    <div class="col-12 col-lg-6">
+      <article class="goal-secondary-card h-100">
+        <h3>{{ goal.name }}</h3>
+        {% if goal.description %}<p>{{ goal.description }}</p>{% endif %}
+        <div class="goal-secondary-footer">
+          <span>Starts {{ goal.start_date.strftime("%d %b %Y") }}</span>
+          <span>Target {{ goal.target_amount | rupiah }}</span>
+        </div>
+        <a class="goal-edit-link" href="/goal/{{ goal.id }}/edit">Edit goal</a>
+      </article>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
 {% if secondary_goals %}
 <section class="goal-secondary-section" aria-labelledby="other-goals-heading">
   <div class="section-heading">
@@ -67,6 +94,7 @@
           <div class="progress-bar" style="width: {{ goal.progress }}%"></div>
         </div>
         <div class="goal-secondary-footer"><span>{{ goal.current_amount | rupiah }} raised</span><span>of {{ goal.target_amount | rupiah }}</span></div>
+        <a class="goal-edit-link" href="/goal/{{ goal.id }}/edit">Edit goal</a>
       </article>
     </div>
     {% endfor %}
@@ -91,6 +119,7 @@
         aria-valuenow="{{ goal.progress | round | int }}" aria-valuemin="0" aria-valuemax="100">
         <div class="progress-bar" style="width: {{ goal.progress }}%"></div>
       </div>
+      <a class="goal-edit-link" href="/goal/{{ goal.id }}/edit">Edit goal</a>
     </article>
     {% endfor %}
   </div>

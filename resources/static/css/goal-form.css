@@ -1,0 +1,53 @@
+.goal-heading-actions, .goal-form-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.goal-primary-button, .goal-cancel-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 9px 18px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    font-weight: 700;
+    font-size: 14px;
+    text-decoration: none;
+}
+
+.goal-primary-button { background: var(--gold, #e6b950); color: #211a0b; }
+.goal-primary-button:hover { background: #f2c967; color: #211a0b; }
+.goal-primary-button:disabled { opacity: .65; cursor: wait; }
+.goal-cancel-button { border-color: var(--border, #49505a); color: var(--text); }
+.goal-cancel-button:hover, .goal-back-link:hover { color: var(--gold); }
+.goal-back-link { display: inline-block; margin-bottom: 14px; color: var(--muted); text-decoration: none; font-size: 14px; }
+.goal-form-panel { max-width: 780px; }
+.goal-form-fields { display: grid; gap: 20px; margin-top: 20px; }
+.goal-field { display: grid; gap: 7px; min-width: 0; }
+.goal-field label { color: var(--text); font-weight: 650; font-size: 14px; }
+.goal-field label span { color: var(--gold); }
+.goal-field small { color: var(--muted); font-size: 12px; font-weight: 400; }
+.goal-field .form-control { background: var(--surface, #20262e); color: var(--text); border-color: var(--border, #49505a); }
+.goal-field .form-control:focus { border-color: var(--gold); box-shadow: 0 0 0 3px #e6b95030; }
+.goal-field textarea { resize: vertical; }
+.goal-amount-input { display: flex; align-items: center; gap: 10px; }
+.goal-amount-input > span { color: var(--gold); font-weight: 700; }
+.goal-date-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.goal-form-actions { justify-content: flex-end; border-top: 1px solid var(--border, #49505a); padding-top: 18px; margin-top: 24px; }
+.goal-form-message { margin: 16px 0 0; color: #ff9e98; }
+.goal-edit-link {
+    display: inline-block;
+    margin-top: 12px;
+    color: var(--gold, #e6b950);
+    font-weight: 700;
+    font-size: 14px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+@media (max-width: 600px) {
+    .goal-date-fields { grid-template-columns: 1fr; }
+    .goal-form-actions > * { flex: 1; }
+}

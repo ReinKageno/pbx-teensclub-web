@@ -8,28 +8,21 @@ from sqlalchemy.orm import Session
 from starlette.responses import JSONResponse
 
 from app import logger, templates
+from app.core import app_config
 from app.database.session import get_db
 from app.dependencies.user import UserLoginForm, UserRegisterForm
 from app.functions import (
-    get_current_user,
-    sys_hash_password,
+    create_user_session, get_current_admin, get_current_user, registration_user_exist, sys_hash_password,
     verify_password,
-    registration_user_exist,
-    get_current_admin,
-    create_user_session,
 )
 from app.functions.user_services import (
     get_optional_session,
     get_optional_user,
 )
-from app.models import (
-    Roles,
-    UserRoles,
-    Users,
-    UserSession,
-)
+from app.models import (Roles, UserRoles, UserSession, Users)
 from app.models.enums import UserStatus
 from app.schemas.notification import NotificationSchema, NotificationStatusSchema
+from app.services import AppError
 from app.services.exceptions import ResourceUnderConstructionError
 
 router_user = APIRouter(
@@ -42,34 +35,56 @@ router_notification = APIRouter(
 )
 
 
+@router_user.get("/auth/session")
+async def check_session(request: Request, db: Session = Depends(get_db)):
+    session_id = request.cookies.get("session_id")
+
+    if not session_id:
+        return {"authenticated": False}
+
+    session = db.query(UserSession).filter(
+        UserSession.session_id == session_id,
+    ).first()
+
+    return {"authenticated": session is not None}
+
+
 @router_user.post("/api/login")
 def login(request: Request, login_form: UserLoginForm, db: Session = Depends(get_db)):
     if not login_form.identity:
         raise HTTPException(
             status_code=411,
-            detail="Username or email cannot be empty"
+            detail="Username or email cannot be empty",
         )
-    
+
     if not login_form.password:
         raise HTTPException(
             status_code=411,
-            detail="Password cannot be empty"
+            detail="Password cannot be empty",
         )
 
     form_identity = login_form.identity.lower().replace(" ", "")
 
-    user = db.scalar(
-        select(Users)
-        .where(or_(
-            Users.username == form_identity,
-            Users.email == form_identity,
-        ))
-    )
+    try:
+        user = db.scalar(
+            select(Users)
+            .where(
+                or_(
+                    Users.username == form_identity,
+                    Users.email == form_identity,
+                ),
+            ),
+        )
+    except (SQLAlchemyError, AppError):
+        raise HTTPException(
+            status_code=500,
+            detail="Internal server error",
+        )
 
     if not user:
         raise HTTPException(
             status_code=401,
-            detail="Invalid credentials"
+            detail="Invalid credentials",
         )
 
     if user.status != UserStatus.ACTIVE:
@@ -88,6 +103,7 @@ def login(request: Request, login_form: UserLoginForm, db: Session = Depends(get
             f"UserLogger: User {user.username} was logged in. UUID: {user.user_uuid}",
         )
 
+        # noinspection DuplicatedCode
         json_response = JSONResponse(
             content={"redirect_url": str(request.url_for("homepage"))},
             status_code=200,
@@ -96,7 +112,7 @@ def login(request: Request, login_form: UserLoginForm, db: Session = Depends(get
             key="session_id",
             value=db_user_session.session_id,
             httponly=True,
-            # secure=True, # TODO Temporary for debugging only
+            secure=not app_config.debug,
             samesite="lax",
             max_age=60 * 60 * 24 * 30,
         )
@@ -108,26 +124,29 @@ def login(request: Request, login_form: UserLoginForm, db: Session = Depends(get
         )
         raise HTTPException(
             status_code=401,
-            detail="Password incorrect"
+            detail="Password incorrect",
         )
 
 
 @router_user.get("/login")
-def page_login(request: Request, session = Depends(get_optional_session)):
+def page_login(request: Request, session=Depends(get_optional_session)):
     if session:
         redirect = request.url_for("homepage")
         return RedirectResponse(redirect, status_code=302)
     else:
         return templates.TemplateResponse(
             request=request,
-            name="user/user.login.html",
+            name="user/page.login.html",
         )
 
 
 @router_user.post("/api/logout")
-def logout(response: Response, request: Request, user_session: UserSession | None = Depends(get_optional_session), user: Users | None = Depends(get_optional_user), db: Session = Depends(get_db)):
+def logout(
+    response: Response, request: Request, user_session: UserSession | None = Depends(get_optional_session),
+    user: Users | None = Depends(get_optional_user), db: Session = Depends(get_db),
+):
     response.delete_cookie("session_id")
-    
+
     if user_session:
         try:
             stmt = delete(UserSession).where(UserSession.id == user_session.id)
@@ -153,7 +172,7 @@ def logout(response: Response, request: Request, user_session: UserSession | Non
 
 # THIS IS DEBUG ONLY ROUTER. WILL NOT IMPLEMENT IN FUTURE
 @router_user.get("/user/logout")
-def page_logout(request: Request, user = Depends(get_optional_session)):
+def page_logout(request: Request, user=Depends(get_optional_session)):
     return templates.TemplateResponse(
         request=request,
         name="user/user.logout.html",
@@ -164,7 +183,10 @@ def page_logout(request: Request, user = Depends(get_optional_session)):
 
 
 @router_user.post("/api/register")
-def register(request: Request, usr: UserRegisterForm, session_id: str | None = Cookie(default=None), db: Session = Depends(get_db)):
+def register(
+    request: Request, usr: UserRegisterForm, session_id: str | None = Cookie(default=None),
+    db: Session = Depends(get_db),
+):
     if session_id:
         raise HTTPException(
             status_code=409,
@@ -184,14 +206,14 @@ def register(request: Request, usr: UserRegisterForm, session_id: str | None = C
             username=usr.username.lower().replace(" ", ""),
             email=usr.email.lower().replace(" ", ""),
             password_hash=sys_hash_password(usr.password),
-            display_name=usr.display_name
+            display_name=usr.display_name,
         )
 
         db.add(user)
         db.flush()
 
         default_role = db.scalar(
-            select(Roles).where(Roles.name == "user")
+            select(Roles).where(Roles.name == "user"),
         )
         if default_role is None:
             raise RuntimeError("The RBAC user role is missing; run Alembic migrations.")
@@ -211,9 +233,10 @@ def register(request: Request, usr: UserRegisterForm, session_id: str | None = C
         db.rollback()
         logger.exception(e)
         raise HTTPException(
-            status_code=500
+            status_code=500,
         )
 
+    # noinspection DuplicatedCode
     json_response = JSONResponse(
         content={"redirect_url": str(request.url_for("homepage"))},
         status_code=200,
@@ -222,7 +245,7 @@ def register(request: Request, usr: UserRegisterForm, session_id: str | None = C
         key="session_id",
         value=user_session.session_id,
         httponly=True,
-        # secure=True, # TODO Temporary for debugging only
+        secure=not app_config.debug,
         samesite="lax",
         max_age=60 * 60 * 24 * 30,
     )
@@ -237,7 +260,7 @@ def page_register(request: Request, user: Session = Depends(get_optional_session
 
     return templates.TemplateResponse(
         request=request,
-        name="user/user.register.html",
+        name="user/page.register.html",
     )
 
 
@@ -312,7 +335,9 @@ def read_notification():
 
 
 @router_notification.get("/{notification_id}/status", response_model=NotificationStatusSchema)
-def get_notification_status(notification_id: str, user: Users = Depends(get_current_user), db: Session = Depends(get_db)):
+def get_notification_status(
+    notification_id: str, user: Users = Depends(get_current_user), db: Session = Depends(get_db),
+):
     """Get the read status of a specific notification for a user."""
 
     logger.info("Is not implemented service: 'get_notification_status'")
@@ -363,7 +388,7 @@ def get_notification_status(notification_id: str, user: Users = Depends(get_curr
 @router_notification.patch("/{notification_id}/read", response_model=NotificationSchema)
 def mark_as_read(notification_id: str, user_id: int, db: Session = Depends(get_db)):
     """Mark a specific notification as read for the current user."""
-    
+
     logger.info("Is not implemented service: 'mark_as_red'")
     return RedirectResponse(url="not-found", status_code=404)
 

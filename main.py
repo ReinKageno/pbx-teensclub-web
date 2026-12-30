@@ -13,7 +13,7 @@ from app.functions.donation_services import schedule_update_goal
 from app.functions.frontend import rupiah_filter
 from app.functions.internal import run_migration
 from app.functions.oracle import code_clear_schedule
-from app.routers import admin, application, goal, pages, donations, users
+from app.routers import admin, application, donations, goal, pages, personal_users, users
 from app.services.exceptions import (
     UnableToFetchIPAddressError,
     UnableToUpgradeAlembicError,
@@ -22,6 +22,8 @@ from app.services.exceptions import (
 from app.services.logger import setup_logging
 
 parser = argparse.ArgumentParser(description="KTeens Club Application")
+parser.add_argument("--skip-alembic", action="store_true", default=False)
+args = parser.parse_args()
 
 
 @asynccontextmanager
@@ -29,10 +31,9 @@ async def lifespan(_: FastAPI):
     setup_logging("logs", "app.log", app_config.debug)
 
     stop_event = asyncio.Event()
-    updater_task = [
-        asyncio.create_task(schedule_update_goal(60, stop_event)),
-        asyncio.create_task(code_clear_schedule(720, stop_event)),
-    ]
+    updater_task = [asyncio.create_task(schedule_update_goal(60, stop_event)),]
+    if app_config.oracle_mode:
+        updater_task.append(asyncio.create_task(code_clear_schedule(720, stop_event)))
     try:
         yield
     finally:
@@ -60,6 +61,7 @@ app.include_router(goal.router)
 app.include_router(donations.router)
 app.include_router(users.router_user)
 app.include_router(users.router_notification)
+app.include_router(personal_users.router)
 app.include_router(pages.router)
 
 templates.env.filters["rupiah"] = rupiah_filter
@@ -76,12 +78,13 @@ app.mount(
 
 
 if __name__ == "__main__":
-    try:
-        run_migration(app_config.database_engine)
-        print(f"Using database: {app_config.database_engine}")
-    except Exception as e:
-        print("Alembic upgrade failed.\n", e)
-        raise UnableToUpgradeAlembicError() from e
+    if not args.skip_alembic:
+        try:
+            run_migration(app_config.database_engine)
+            print(f"Using database: {app_config.database_engine}")
+        except Exception as e:
+            print("Alembic upgrade failed.\n", e)
+            raise UnableToUpgradeAlembicError() from e
 
     port = app_config.port
     try:

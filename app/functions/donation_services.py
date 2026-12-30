@@ -107,51 +107,64 @@ def sum_recent_donation(
     return income, expense, balance
 
 
+def goal_status_for_dates(start_date: date, end_date: date | None) -> GoalStatus:
+    today = date.today()
+    if end_date is not None and end_date < today:
+        return GoalStatus.FINISHED
+    if start_date <= today:
+        return GoalStatus.ACTIVE
+    return GoalStatus.UPCOMING
+
+
+def refresh_goal_statuses(db: Session) -> list:
+    now = date.today()
+
+    update_upcoming = (
+        db.query(Goal)
+        .filter(
+            Goal.status == GoalStatus.UPCOMING,
+            Goal.start_date <= now,
+            or_(Goal.end_date.is_(None), Goal.end_date >= now),
+        )
+        .update(
+            {Goal.status:GoalStatus.ACTIVE},
+            synchronize_session=False
+        )
+    )
+
+    update_skipped = (
+        db.query(Goal)
+        .filter(
+            Goal.status == GoalStatus.UPCOMING,
+            Goal.end_date < now,
+        )
+        .update(
+            {Goal.status:GoalStatus.FINISHED},
+            synchronize_session=False
+        )
+    )
+
+    update_active = (
+        db.query(Goal)
+        .filter(
+            Goal.status == GoalStatus.ACTIVE,
+            Goal.end_date < now,
+        )
+        .update(
+            {Goal.status:GoalStatus.FINISHED},
+            synchronize_session=False
+        )
+    )
+
+    return [update_upcoming, update_skipped, update_active]
+
+
 def update_goal_status() -> list:
     db: Session = SessionLocal()
     try:
-        now = date.today()
-
-        update_upcoming = (
-            db.query(Goal)
-            .filter(
-                Goal.status == GoalStatus.UPCOMING,
-                Goal.start_date <= now,
-                or_(Goal.end_date.is_(None), Goal.end_date >= now),
-            )
-            .update(
-                {Goal.status:GoalStatus.ACTIVE},
-                synchronize_session=False
-            )
-        )
-
-        update_skipped = (
-            db.query(Goal)
-            .filter(
-                Goal.status == GoalStatus.UPCOMING,
-                Goal.end_date < now,
-            )
-            .update(
-                {Goal.status:GoalStatus.FINISHED},
-                synchronize_session=False
-            )
-        )
-
-        update_active = (
-            db.query(Goal)
-            .filter(
-                Goal.status == GoalStatus.ACTIVE,
-                Goal.end_date < now,
-            )
-            .update(
-                {Goal.status:GoalStatus.FINISHED},
-                synchronize_session=False
-            )
-        )
-
+        counts = refresh_goal_statuses(db)
         db.commit()
-
-        return [update_upcoming, update_skipped, update_active]
+        return counts
     except AppError:
         db.rollback()
         raise

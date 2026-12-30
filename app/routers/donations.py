@@ -13,7 +13,7 @@ from app.api.payment.midtrans import (
     create_snap_transaction,
     verify_notification_signature,
 )
-from app.core import app_config
+from app.core import app_config, donation_config
 from app.database.session import get_db
 from app.dependencies.donation import CHECKOUT_METHODS, DonationType, checkout_method
 from app.functions import min_donation_amount
@@ -218,6 +218,14 @@ async def create_donation_checkout(
 @router.post("/midtrans/status/{order_id}")
 def refresh_midtrans_status(order_id: str, db: Session = Depends(get_db)):
     """Recheck a checkout outcome with Midtrans after the popup closes."""
+    prefix = donation_config.order_id_prefix
+    if order_id.startswith(prefix):
+        value = order_id[len(prefix):]
+        if len(value) == 32:
+            try:
+                order_id = donation_order_id(uuid.UUID(value))
+            except ValueError:
+                pass
     try:
         donation = find_midtrans_donation(db, order_id)
     except ValueError:

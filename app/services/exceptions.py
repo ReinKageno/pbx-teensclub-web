@@ -15,8 +15,8 @@ class AppError(Exception):
         detail: str | None = None,
         msg: str | None = None,
     ):
-        self.detail = detail or self.default_detail
-        self.msg = msg or self.default_msg
+        self.detail = detail if detail else self.default_detail
+        self.msg = msg if msg else self.default_msg
 
         super().__init__(self.detail, self.msg)
 
@@ -52,7 +52,7 @@ class ResourceUnderConstructionError(AppError):
     default_msg = "This page is under construction or not implemented"
 
 class UnprocessableEntityError(AppError):
-    status_code = 400
+    status_code = 422
     default_detail = "Unprocessable Entity."
     default_msg = "Unable to process the request."
 
@@ -98,7 +98,11 @@ class GoalAlreadyEndedError(InvalidStateTransitionError):
 class DonationProcessingError(AppError):
     status_code = 500
     default_detail = "Donation processing failed."
-    pass
+
+
+# EXCEPTION HANDLER
+# =================
+
 
 def register_exception_handlers(
     app: FastAPI,
