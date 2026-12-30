@@ -260,7 +260,7 @@ def page_register(request: Request, user: Session = Depends(get_optional_session
 
     return templates.TemplateResponse(
         request=request,
-        name="user/user.register.html",
+        name="user/page.register.html",
     )
 
 
