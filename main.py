@@ -22,6 +22,8 @@ from app.services.exceptions import (
 from app.services.logger import setup_logging
 
 parser = argparse.ArgumentParser(description="KTeens Club Application")
+parser.add_argument("--skip-alembic", action="store_true", default=False)
+args = parser.parse_args()
 
 
 @asynccontextmanager
@@ -76,12 +78,13 @@ app.mount(
 
 
 if __name__ == "__main__":
-    try:
-        run_migration(app_config.database_engine)
-        print(f"Using database: {app_config.database_engine}")
-    except Exception as e:
-        print("Alembic upgrade failed.\n", e)
-        raise UnableToUpgradeAlembicError() from e
+    if not args.skip_alembic:
+        try:
+            run_migration(app_config.database_engine)
+            print(f"Using database: {app_config.database_engine}")
+        except Exception as e:
+            print("Alembic upgrade failed.\n", e)
+            raise UnableToUpgradeAlembicError() from e
 
     port = app_config.port
     try:
