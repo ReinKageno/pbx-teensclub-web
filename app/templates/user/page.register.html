@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register - Teensclub Trip</title>
+  <link rel="stylesheet" href="/static/css/auth_style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Charm:wght@400;700&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap"
+        rel="stylesheet">
+</head>
+<body>
+<main class="auth-page">
+  <div class="auth-container">
+
+    <div class="photo-stack" id="photoStack" title="Klik untuk ganti foto">
+      <figure class="polaroid-card">
+        <img src="img-1" alt="pict-1">
+        <figcaption>"Title 1"</figcaption>
+      </figure>
+      <figure class="polaroid-card">
+        <img src="img-2" alt="pict-2">
+        <figcaption>"Title 2"</figcaption>
+      </figure>
+      <figure class="polaroid-card">
+        <img src="img-3" alt="pict-3">
+        <figcaption>"Title 3"</figcaption>
+      </figure>
+    </div>
+
+    <div class="auth-card">
+      <button type="button" class="back-button" onclick="window.location.href='/'" aria-label="Kembali">
+        <span aria-hidden="true">&lsaquo;</span>
+      </button>
+      <div class="auth-logo">
+        <img src="/static/assets/img/tc-trip_logo.png" alt="Logo Teensclub Trip">
+      </div>
+
+      <form id="registerForm" class="auth-form">
+        <div class="input-group">
+          <label for="username">Nama pengguna</label>
+          <input
+                  type="text"
+                  id="username"
+                  name="username"
+                  placeholder="Username"
+                  aria-describedby="usernameError"
+                  autocomplete="username"
+                  required
+          >
+          <p id="usernameError" class="field-error" role="alert" aria-live="polite" hidden>
+            Username hanya boleh berisi huruf, angka, garis bawah (_), tanda hubung (-), dan titik (.).
+          </p>
+        </div>
+
+        <div class="input-group">
+          <label for="displayName">Display Name</label>
+          <input
+                  type="text"
+                  id="displayName"
+                  name="display_name"
+                  placeholder="Nama tampilan"
+                  required
+          >
+        </div>
+
+        <div class="input-group">
+          <label for="email">Email</label>
+          <input
+                  type="email"
+                  id="email"
+                  name="email"
+                  placeholder="Masukkan email"
+                  required
+          >
+        </div>
+
+        <div class="input-group">
+          <label for="password">Password</label>
+          <div class="password-wrapper">
+            <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Minimal 8 karakter"
+                    required
+            >
+            <button type="button" class="toggle-btn" data-target="password">
+              Lihat
+            </button>
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label for="confirmPassword">Konfirmasi Password</label>
+          <div class="password-wrapper">
+            <input
+                    type="password"
+                    id="confirmPassword"
+                    name="confirm_password"
+                    placeholder="Ulangi password"
+                    required
+            >
+            <button type="button" class="toggle-btn" data-target="confirmPassword">Lihat</button>
+          </div>
+        </div>
+
+        <p id="errorMessage" class="error-message"></p>
+
+        <button type="submit" id="submitBtn" class="btn-submit">Register</button>
+
+        <p class="switch-auth">Sudah punya akun?
+          <a href="login">Log in di sini</a>
+        </p>
+      </form>
+    </div>
+
+  </div>
+</main>
+
+<script src="/static/js/register_script.js"></script>
+</body>
+</html>
