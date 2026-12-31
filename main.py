@@ -26,7 +26,7 @@ parser = argparse.ArgumentParser(description="KTeens Club Application")
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    setup_logging("logs", "app.log", app_config.debug)
+    setup_logging("logs", "app.log", 10, app_config.debug)
 
     stop_event = asyncio.Event()
     updater_task = [asyncio.create_task(schedule_update_goal(60, stop_event)),]
