@@ -10,7 +10,7 @@
     --body-background: #2e2e34;
     --body-background-rgb: 46, 46, 52;
     --color-muted: #fbf9f6;
-    --text-muted:#a7acab;
+    --text-muted: #a7acab;
 
     --success-color: #65b889;
     --success-color-rgb: 101, 184, 137;
@@ -197,6 +197,7 @@ footer {
     color: #fff;
     background-color: var(--primary-color);
 }
+
 footer * {
     color: inherit;
 }
@@ -248,6 +249,7 @@ footer * {
     font-family: var(--family-font-montserrat);
     transition: filter .2s ease, background-color .2s ease, margin .2s ease, height .2s ease;
 }
+
 .nav-link:hover {
     --text-color: #0a0c0f;
     background-color: var(--primary-color);
@@ -272,6 +274,7 @@ footer * {
     padding: 1rem 0;
     transition: transform 0.2s ease;
 }
+
 .logo, .logo a:hover {
     transform: scale(1.1);
     backface-visibility: hidden;
@@ -291,7 +294,7 @@ footer * {
     padding: .5rem 1rem;
 }
 
-.list-group-tight .list-group-item{
+.list-group-tight .list-group-item {
     padding-top: .25rem;
     padding-bottom: .25rem;
 }
@@ -304,6 +307,7 @@ footer * {
 .animated-icon > .icon-ani {
     transition: all .2s ease;
 }
+
 .animated-icon .icon-ani-size:hover {
     transform: scale(1.2);
 }
@@ -319,6 +323,7 @@ footer * {
     margin-block-start: 0;
     margin-block-end: 0;
 }
+
 .landing::before {
     content: "";
     position: absolute;
@@ -326,23 +331,25 @@ footer * {
     left: 0;
     right: 0;
     bottom: 0;
-    background-image:
-        linear-gradient(to bottom, rgba(0, 0, 0, 0) 80%, rgba(var(--secondary-color-rgb), 1)),
-        url("../assets/img/hq-image-n55.jpg");
+    background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0) 80%, rgba(var(--secondary-color-rgb), 1)),
+    url("../assets/img/hq-image-n55.jpg");
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
     opacity: 0.25;
     z-index: -1;
 }
+
 .landing h1, .landing h2, .landing h3, .landing h4, .landing h5, .landing h6,
 .landing .h1, .landing .h2, .landing .h3, .landing .h4, .landing .h5, .landing .h6 {
     margin-bottom: 0;
 }
+
 .landing img {
     max-height: 500px;
     object-fit: contain;
 }
+
 .landing > * {
     width: 100%;
 }
@@ -376,7 +383,7 @@ footer * {
     text-align: center;
     line-height: 1rem;
     font-size: .75rem;
-    transition: width 0.4 ease;
+    transition: width 0.4s ease;
 }
 
 .progress-indicator {
@@ -395,26 +402,32 @@ footer * {
     overflow-y: scroll;
 }
 
-.excel-1,.excel-2,.excel-3,.excel-4,.excel-5 {
+.excel-1, .excel-2, .excel-3, .excel-4, .excel-5 {
     margin-bottom: .25rem;
 }
+
 .excel-1 {
     padding: .25rem .5rem;
 }
+
 .excel-2 {
     padding: .5rem .75rem;
 }
+
 .excel-3 {
     padding: .75rem 1rem;
 }
+
 .excel-4 {
     padding: 1rem 1.333rem;
 }
+
 .excel-5 {
     padding: 1.25rem 1.5rem;
 }
+
 .excel- {
-    padding: 1.75 2rem;
+    padding: 1.75rem 2rem;
 }
 
 .excel-format1 {
@@ -453,6 +466,7 @@ dialog.detailTransaction {
     font-family: var(--family-font-Figree);
     background-color: var(--secondary-color);
 }
+
 .close-xbtn:hover {
     background-color: rgb(from var(--body-background-rgb) r g b / 0.05);
 }
@@ -473,14 +487,17 @@ dialog.detailTransaction {
     width: 100vw;
     height: calc(100vh - var(--nav-height));
 }
+
 .view-x {
     width: 100vw;
     height: 100%;
 }
+
 .view-y {
     width: 100%;
     height: 100vh;
 }
+
 .view-y-nav {
     width: 100%;
     height: calc(100vh - var(--nav-height));
@@ -489,15 +506,19 @@ dialog.detailTransaction {
 .gap-1 {
     gap: .5rem;
 }
+
 .gap-2 {
     gap: .75rem;
 }
+
 .gap-3 {
     gap: 1rem;
 }
+
 .gap-4 {
     gap: 1.25rem;
 }
+
 .gap-5 {
     gap: 1.75rem;
 }
@@ -506,6 +527,7 @@ dialog.detailTransaction {
     display: flex;
     flex-wrap: wrap;
 }
+
 .row > * {
     width: 100%;
     max-width: 100%;
@@ -519,22 +541,27 @@ dialog.detailTransaction {
     flex: 0 0 auto;
     width: calc(100% / 2 / 6);
 }
+
 .col-2 {
     flex: 0 0 auto;
     width: calc(100% / 2 / 6 * 2);
 }
+
 .col-3 {
     flex: 0 0 auto;
     width: calc(100% / 2 / 6 * 3);
 }
+
 .col-4 {
     flex: 0 0 auto;
     width: calc(100% / 2 / 6 * 4);
 }
+
 .col-5 {
     flex: 0 0 auto;
     width: calc(100% / 2 / 6 * 5);
 }
+
 .col-6 {
     flex: 0 0 auto;
     width: 50%;
@@ -543,25 +570,32 @@ dialog.detailTransaction {
 .d-block {
     display: block;
 }
+
 .d-contents {
     display: contents;
 }
+
 .d-flex {
     display: flex;
     flex-direction: column;
 }
+
 .d-grid {
     display: grid;
 }
+
 .d-inline {
     display: inline;
 }
+
 .d-iblock {
     display: inline-block;
 }
+
 .d-iflex {
     display: inline-flex;
 }
+
 .d-none {
     display: none;
 }
@@ -569,6 +603,7 @@ dialog.detailTransaction {
 .flex-warp {
     flex-wrap: wrap;
 }
+
 .flex-non-warp {
     flex-wrap: nowrap;
 }
@@ -576,12 +611,15 @@ dialog.detailTransaction {
 .flex-row {
     flex-direction: row;
 }
+
 .flex-row-r {
     flex-direction: row-reverse;
 }
+
 .flex-column {
     flex-direction: column;
 }
+
 .flex-column-r {
     flex-direction: column-reverse;
 }
@@ -589,12 +627,15 @@ dialog.detailTransaction {
 .justify-content-start {
     justify-content: start;
 }
+
 .justify-content-center {
     justify-content: center;
 }
+
 .justify-content-end {
     justify-content: end;
 }
+
 .justify-content-between {
     justify-content: space-between;
 }
@@ -610,6 +651,7 @@ dialog.detailTransaction {
 .footer-side {
     font-size: var(--font-size-m);
 }
+
 .footer-side > :first-child {
     font-size: 2em;
     margin-bottom: 1rem;
@@ -633,6 +675,7 @@ dialog.detailTransaction {
 .foot-item > * {
     transition: color .2s ease, padding .2s ease;
 }
+
 .foot-item a:hover {
     color: #fffcf8;
     padding-left: 1rem;
@@ -646,41 +689,52 @@ dialog.detailTransaction {
 .font-xs {
     font-size: var(--font-size-xs);
 }
+
 .font-s {
     font-size: var(--font-size-s);
 }
+
 .font-m {
     font-size: var(--font-size-m);
 }
+
 .font-l {
     font-size: var(--font-size-l);
 }
+
 .font-xl {
     font-size: var(--font-size-xl);
 }
+
 .font-xxl {
     font-size: var(--font-size-xxl);
 }
 
-.h1,.h2,.h3,.h4,.h5,.h6 {
+.h1, .h2, .h3, .h4, .h5, .h6 {
     font-weight: 450;
     font-family: var(--family-font-montserrat);
 }
+
 .h1 {
     font-size: 2em;
 }
+
 .h2 {
     font-size: 1.5em;
 }
+
 .h3 {
     font-size: 1.17em;
 }
+
 .h4 {
     font-size: 1em;
 }
+
 .h5 {
     font-size: .83em;
 }
+
 .h6 {
     font-size: .67em;
 }
@@ -692,26 +746,32 @@ dialog.detailTransaction {
 .p-0 {
     padding: 0;
 }
+
 .p-1 {
     padding: var(--padding-1);
 }
+
 .p-2 {
     padding: var(--padding-2);
 }
+
 .p-3 {
     padding: var(--padding-3);
 }
+
 .p-4 {
     padding: var(--padding-4);
 }
+
 .p-5 {
     padding: var(--padding-5);
 }
+
 .p-6 {
     padding: var(--padding-6);
 }
 
-.col-g1,.col-g2,.col-g3,.col-g4 {
+.col-g1, .col-g2, .col-g3, .col-g4 {
     display: grid;
     gap: .5rem;
 }
@@ -719,12 +779,15 @@ dialog.detailTransaction {
 .col-g1 {
     grid-template-columns: 1fr;
 }
+
 .col-g2 {
     grid-template-columns: 1fr 1fr;
 }
+
 .col-g3 {
     grid-template-columns: 1fr 1fr 1fr;
 }
+
 .col-g4 {
     grid-template-columns: 1fr 1fr 1fr 1fr;
 }
@@ -732,21 +795,27 @@ dialog.detailTransaction {
 .round-1 {
     border-radius: var(--round-1);
 }
+
 .round-2 {
     border-radius: var(--round-2);
 }
+
 .round-3 {
     border-radius: var(--round-3);
 }
+
 .round-4 {
     border-radius: var(--round-4);
 }
+
 .round-5 {
     border-radius: var(--round-5);
 }
+
 .round-6 {
     border-radius: var(--round-6);
 }
+
 .round-pill {
     border-radius: var(--round-pill);
 }
@@ -759,10 +828,12 @@ dialog.detailTransaction {
     width: 32px;
     height: 32px;
 }
+
 .icon-social svg {
     width: 32px;
     height: 32px;
 }
+
 .icon-social path {
     fill: white;
 }
@@ -778,18 +849,23 @@ dialog.detailTransaction {
 .bg-red {
     background-color: red;
 }
+
 .bg-green {
     background-color: green;
 }
+
 .bg-blue {
     background-color: blue;
 }
+
 .bg-lightred {
     background-color: orange;
 }
+
 .bg-lightgreen {
     background-color: greenyellow;
 }
+
 .bg-lightblue {
     background-color: lightskyblue;
 }
@@ -797,6 +873,7 @@ dialog.detailTransaction {
 .color-b {
     color: black;
 }
+
 .color-w {
     color: white;
 }

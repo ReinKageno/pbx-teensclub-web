@@ -6,7 +6,6 @@ const caption = document.getElementById("wheelText");
 
 const totalItems = items.length;
 const angleStep = 360 / totalItems;
-const radius = 360;
 
 const captions = [
     "Momen seru perjalanan bersama tim.",
@@ -21,13 +20,11 @@ const captions = [
     "Dokumentasi penutupan acara."
 ];
 
-// Configuration
 const IDLE_SPEED = 6;       // Degrees per second
 const SCROLL_SPEED = 0.3;
 const SMOOTHNESS = 8;
-const ALIGN_SPEED = 5;
+const ALIGN_SPEED = 3;
 
-// State
 let rotation = 0;
 let targetRotation = 0;
 
@@ -38,20 +35,19 @@ let scrollTimeout = null;
 
 let lastTime = 0;
 
-// Position photos around the wheel
 items.forEach((item, index) => {
     const angle = index * angleStep;
 
-    item.style.transform =
-        `rotate(${angle}deg) translateY(-${radius}px)`;
+    item.style.transform =`
+        rotate(${angle}deg)
+        translateY(calc(-1 * var(--wheel-radius)))
+    `;
 });
 
-// Find the nearest aligned rotation
 function getNearestAlignment(angle) {
     return Math.round(angle / angleStep) * angleStep;
 }
 
-// Mouse enters
 viewport.addEventListener("mouseenter", () => {
     isHovering = true;
     isAligning = true;
@@ -59,13 +55,11 @@ viewport.addEventListener("mouseenter", () => {
     targetRotation = getNearestAlignment(rotation);
 });
 
-// Mouse leaves
 viewport.addEventListener("mouseleave", () => {
     isHovering = false;
     isAligning = false;
 });
 
-// Mouse wheel
 viewport.addEventListener("wheel", (event) => {
     event.preventDefault();
 
@@ -78,7 +72,6 @@ viewport.addEventListener("wheel", (event) => {
 
     targetRotation += delta * SCROLL_SPEED;
 
-    // Reset alignment timer
     clearTimeout(scrollTimeout);
 
     scrollTimeout = setTimeout(() => {
@@ -90,7 +83,6 @@ viewport.addEventListener("wheel", (event) => {
 
 }, { passive: false });
 
-// Animation loop
 function animate(time) {
     if (!lastTime) lastTime = time;
 
@@ -102,11 +94,10 @@ function animate(time) {
     lastTime = time;
 
     if (!isHovering) {
-        // Slow clockwise idle rotation
+        // slow clockwise idle rotation
         targetRotation += IDLE_SPEED * delta;
     }
 
-    // Smooth interpolation
     const smoothness = isAligning
         ? ALIGN_SPEED
         : SMOOTHNESS;
@@ -115,7 +106,6 @@ function animate(time) {
 
     rotation += (targetRotation - rotation) * factor;
 
-    // Finish alignment precisely
     if (
         isAligning &&
         Math.abs(targetRotation - rotation) < 0.05
@@ -124,10 +114,9 @@ function animate(time) {
         isAligning = false;
     }
 
-    // Apply rotation
     wheel.style.transform = `rotate(${rotation}deg)`;
 
-    // Update caption
+    // update caption
     const index = (
         Math.round(-rotation / angleStep) % totalItems
         + totalItems

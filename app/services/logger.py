@@ -18,6 +18,9 @@ def setup_logging(
     max_backups: int = 10,
     debug: bool = False,
 ):
+    if max_backups < 0:
+        raise ValueError("max_backups cannot be negative")
+
     log_path = Path(log_dir)
     log_path.mkdir(parents=True, exist_ok=True)
     current_log = (log_path / log_filename).resolve()
@@ -38,9 +41,7 @@ def setup_logging(
             key=lambda x: x.stat().st_mtime,
         )
 
-        if max_backups < 0:
-            raise ValueError("max_backups cannot be negative")
-        elif max_backups == 0:
+        if max_backups == 0:
             for old_zip in existing_zips:
                 old_zip.unlink()
         else:
@@ -65,7 +66,7 @@ def configure_logging(
     )
 
     formatter = logging.Formatter(
-        "[{asctime}] [{levelname}] {module}: {message}",
+        "[{asctime}] [{levelname:<8}] [{name}] {module}: {message}",
         datefmt="%Y-%m-%d %H:%M:%S",
         style="{",
     )
@@ -78,9 +79,16 @@ def configure_logging(
 
     root_logger.setLevel(level)
 
-    uvicorn_logger.disabled = not debug
+    for name in ("uvicorn", "uvicorn.error", "uvicorn.access", "uvicorn.asgi"):
+        target = logging.getLogger(name)
+        target.handlers.clear()
+        target.propagate = True
+        target.disabled  = False
+        target.setLevel(logging.NOTSET)
+
+    logging.getLogger("uvicorn.access").setLevel(
+        logging.INFO if debug else logging.WARNING
+    )
+
     sa_logger.setLevel(logging.DEBUG if debug else logging.WARNING)
     sa_logger.propagate = True
-
-    logger.propagate = not debug
-    logger_request.propagate = not debug

@@ -27,50 +27,28 @@
 
   <style>
       .experimental-warning {
-          color: #000;
-          background: repeating-linear-gradient(-45deg,
-          #f3bb0b 0px,
-          #f3bb0b 20px,
-          #111111 20px,
-          #111111 40px);
-          background-size: 57px 57px;
-          /* 40px * sqrt(2) */
-          animation: slide-stripes 2s linear infinite;
-          align-self: flex-start;
-          justify-self: center;
-          text-align: center;
           position: absolute;
+          top: 0;
+          left: 0;
           width: 100%;
-          overflow: clip;
-          -webkit-user-select: none;
-          user-select: none;
-          -webkit-user-drag: none;
-      }
-
-      .experimental-warning * {
-          font-family: 'DM Mono', monospace;
+          text-align: center;
+          background: repeating-linear-gradient(-45deg, #f3bb0b 0 20px, #111111 20px 40px);
+          background-size: 57px 57px;
+          animation: slide-stripes 2s linear infinite;
+          color: #111;
       }
 
       .experimental-message {
-          background-color: #facc15;
-          padding: 8px 16px;
-          border-bottom-left-radius: 8px;
-          border-bottom-right-radius: 8px;
-          width: max-content;
-          margin: auto;
-          box-shadow: 0 0 64px 48px rgb(0 0 0 / 0.8);
-      }
-
-      .experimental-message span {
-          font-weight: 600;
+          display: inline-block;
+          background: #facc15;
+          padding: 10px 32px;
+          border-radius: 0 0 8px 8px;
+          box-shadow: 0 0 64px 32px #0008;
+          font: 600 14px monospace;
       }
 
       @keyframes slide-stripes {
-          0% {
-              background-position: 0 0;
-          }
-
-          100% {
+          to {
               background-position: 57px 0;
           }
       }
@@ -322,9 +300,7 @@
 <body>
 <div class="experimental-warning">
   <div class="experimental-message">
-            <span>
-                This page is in prototype version
-            </span>
+    <span>This page is in prototype version</span>
   </div>
   <div class="experimental-message-shadow"></div>
 </div>

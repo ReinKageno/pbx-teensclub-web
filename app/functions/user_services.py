@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import Cookie, Depends, HTTPException
 from sqlalchemy import Sequence, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.database.session import get_db
@@ -15,7 +16,7 @@ from app.schemas.notification import NotificationCreate, NotificationSchema
 from app.services.exceptions import AppError
 
 
-def to_utc(dt: datetime) -> datetime:
+def _to_utc(dt: datetime) -> datetime:
     if dt.tzinfo is None:
         return dt.replace(tzinfo=timezone.utc)
     return dt.astimezone(timezone.utc)
@@ -39,7 +40,7 @@ def get_optional_session(
 
     now = datetime.now(timezone.utc)
 
-    if now >= to_utc(db_session.expires_at):
+    if now >= _to_utc(db_session.expires_at):
         return None
 
     return db_session
@@ -59,7 +60,7 @@ def update_session_activity(
 
     db_session.expires_at = min(
         now + timedelta(days=7),
-        to_utc(db_session.max_expires_at),
+        _to_utc(db_session.max_expires_at),
     )
     db_session.last_active_at = now
 
@@ -148,17 +149,32 @@ def get_current_admin(
 
 def create_user_session(
     user: Users,
+    db: Session,
 ) -> UserSession:
     session_id = secrets.token_urlsafe(32)
     now = datetime.now(timezone.utc)
 
-    return UserSession(
-        user_id=user.id,
-        session_id=session_id,
-        last_active_at=now,
-        expires_at=now + timedelta(days=7),
-        max_expires_at=now + timedelta(days=30),
-    )
+    try:
+        session = UserSession(
+            user_id=user.id,
+            session_id=session_id,
+            last_active_at=now,
+            expires_at=now + timedelta(days=7),
+            max_expires_at=now + timedelta(days=30),
+        )
+
+        db.add(session)
+        db.flush()
+        db.refresh(session)
+
+        return session
+
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Internal server error, unable to commit session",
+        )
 
 
 def registration_user_exist(

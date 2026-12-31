@@ -2,7 +2,7 @@ from typing import List
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.responses import JSONResponse
@@ -12,18 +12,18 @@ from app.core import app_config
 from app.database.session import get_db
 from app.dependencies.user import UserLoginForm, UserRegisterForm
 from app.functions import (
-    create_user_session, get_current_admin, get_current_user, registration_user_exist, sys_hash_password,
-    verify_password,
+    get_current_admin, get_current_user,
+    user_router,
 )
 from app.functions.user_services import (
     get_optional_session,
     get_optional_user,
 )
-from app.models import (Roles, UserRoles, UserSession, Users)
-from app.models.enums import UserStatus
+from app.models import UserSession, Users
+from app.models.donations import Donation
+from app.models.enums import DonationIO
+from app.models.users import UserProfile
 from app.schemas.notification import NotificationSchema, NotificationStatusSchema
-from app.services import AppError
-from app.services.exceptions import ResourceUnderConstructionError
 
 router_user = APIRouter(
     tags=["User"],
@@ -33,7 +33,6 @@ router_notification = APIRouter(
     prefix="/notification",
     tags=["Event", "User"],
 )
-
 
 @router_user.get("/auth/session")
 async def check_session(request: Request, db: Session = Depends(get_db)):
@@ -51,81 +50,23 @@ async def check_session(request: Request, db: Session = Depends(get_db)):
 
 @router_user.post("/api/login")
 def login(request: Request, login_form: UserLoginForm, db: Session = Depends(get_db)):
-    if not login_form.identity:
-        raise HTTPException(
-            status_code=411,
-            detail="Username or email cannot be empty",
-        )
+    user_login = user_router.user_login(login_form, db)
 
-    if not login_form.password:
-        raise HTTPException(
-            status_code=411,
-            detail="Password cannot be empty",
-        )
+    # noinspection DuplicatedCode
+    json_response = JSONResponse(
+        content={"redirect_url": str(request.url_for("homepage"))},
+        status_code=200,
+    )
+    json_response.set_cookie(
+        key="session_id",
+        value=user_login.session_id,
+        httponly=True,
+        secure=not app_config.debug,
+        samesite="lax",
+        max_age=60 * 60 * 24 * 30,
+    )
 
-    form_identity = login_form.identity.lower().replace(" ", "")
-
-    try:
-        user = db.scalar(
-            select(Users)
-            .where(
-                or_(
-                    Users.username == form_identity,
-                    Users.email == form_identity,
-                ),
-            ),
-        )
-    except (SQLAlchemyError, AppError):
-        raise HTTPException(
-            status_code=500,
-            detail="Internal server error",
-        )
-
-    if not user:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid credentials",
-        )
-
-    if user.status != UserStatus.ACTIVE:
-        raise HTTPException(
-            status_code=403,
-            detail="This account has been suspended",
-        )
-
-    if verify_password(login_form.password, user.password_hash):
-        db_user_session = create_user_session(user)
-
-        db.add(db_user_session)
-        db.commit()
-
-        logger.info(
-            f"UserLogger: User {user.username} was logged in. UUID: {user.user_uuid}",
-        )
-
-        # noinspection DuplicatedCode
-        json_response = JSONResponse(
-            content={"redirect_url": str(request.url_for("homepage"))},
-            status_code=200,
-        )
-        json_response.set_cookie(
-            key="session_id",
-            value=db_user_session.session_id,
-            httponly=True,
-            secure=not app_config.debug,
-            samesite="lax",
-            max_age=60 * 60 * 24 * 30,
-        )
-        return json_response
-
-    else:
-        logger.warning(
-            f"UserLogger: User {user.username} tried to login with wrong password. UUID: {user.user_uuid}",
-        )
-        raise HTTPException(
-            status_code=401,
-            detail="Password incorrect",
-        )
+    return json_response
 
 
 @router_user.get("/login")
@@ -145,8 +86,6 @@ def logout(
     response: Response, request: Request, user_session: UserSession | None = Depends(get_optional_session),
     user: Users | None = Depends(get_optional_user), db: Session = Depends(get_db),
 ):
-    response.delete_cookie("session_id")
-
     if user_session:
         try:
             stmt = delete(UserSession).where(UserSession.id == user_session.id)
@@ -156,10 +95,10 @@ def logout(
             db.rollback()
             logger.error(f"UserLogger: Cannot remove session with id: {user_session.id}")
     else:
-        logger.info("UserLogger: Cannot find the session")
+        logger.debug("UserLogger: Cannot find the session")
 
     if user:
-        logger.info(
+        logger.debug(
             f"UserLogger: User {user.username} was logged out. UUID: {user.user_uuid}",
         )
 
@@ -167,6 +106,7 @@ def logout(
         content={"redirect_url": str(request.url_for("homepage"))},
         status_code=200,
     )
+    json_response.delete_cookie("session_id")
     return json_response
 
 
@@ -193,48 +133,7 @@ def register(
             detail="You already have a session",
         )
 
-    registration_user_exist(usr, db)
-
-    if len(usr.password) < 8:
-        raise HTTPException(
-            status_code=400,
-            detail="Password need at least 8 characters",
-        )
-
-    try:
-        user = Users(
-            username=usr.username.lower().replace(" ", ""),
-            email=usr.email.lower().replace(" ", ""),
-            password_hash=sys_hash_password(usr.password),
-            display_name=usr.display_name,
-        )
-
-        db.add(user)
-        db.flush()
-
-        default_role = db.scalar(
-            select(Roles).where(Roles.name == "user"),
-        )
-        if default_role is None:
-            raise RuntimeError("The RBAC user role is missing; run Alembic migrations.")
-        db.add(UserRoles(user_uuid=user.user_uuid, role_id=default_role.id))
-
-        user_session = create_user_session(user)
-
-        db.add(user_session)
-        db.commit()
-
-        logger.info(
-            f"UserLogger: {user.user_uuid} was created with username {user.username}",
-        )
-
-    except Exception as e:
-        logger.error(f"UserLogger: Failed to create account for user {usr.username}")
-        db.rollback()
-        logger.exception(e)
-        raise HTTPException(
-            status_code=500,
-        )
+    user_session = user_router.register_user(usr, db)
 
     # noinspection DuplicatedCode
     json_response = JSONResponse(
@@ -264,15 +163,43 @@ def page_register(request: Request, user: Session = Depends(get_optional_session
     )
 
 
-@router_user.get("/profile/{user_uuid}")
-def get_user_profile(user_uuid: str):
-    """Current user information."""
+@router_user.get("/profile/@{username}", name="public_user_profile")
+def get_user_profile(
+    username: str,
+    request: Request,
+    user: Users | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    """Show the public profile for a username."""
+    profile_user = db.query(Users).filter(Users.username == username).first()
+    if profile_user is None:
+        raise HTTPException(status_code=404, detail="User not found")
 
-    # Not yet implemented
+    profile = db.get(UserProfile, profile_user.user_uuid)
+    filters = (Donation.reporter_uuid == profile_user.user_uuid, Donation.io == DonationIO.INCOME)
+    total = db.scalar(select(func.count()).select_from(Donation).where(*filters)) or 0
+    total_pages = max(1, (total + 24) // 25)
+    page = 1
+    donations = db.scalars(select(Donation).where(*filters)
+        .order_by(Donation.created_at.desc(), Donation.inx.desc()).limit(25)).all()
 
-    _ = user_uuid
-    logger.info("Is not implemented service: 'user_profile'")
-    return RedirectResponse(url="/not-found", status_code=404)
+    avatar_url = user_router.get_user_avatar(profile)
+
+    logger.debug(avatar_url)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="user/user.profile.html",
+        context={
+            "profile": profile_user,
+            "profile_bio": profile.bio if profile else None,
+            "profile_avatar_url": avatar_url,
+            "edit_mode": False,
+            "donations": donations,
+            "page": page,
+            "total_pages": total_pages,
+        },
+    )
 
 
 @router_user.get("/api/notification-read/all", response_model=List[NotificationSchema])
@@ -403,10 +330,3 @@ def mark_as_read(notification_id: str, user_id: int, db: Session = Depends(get_d
     # )
     #
     # return updated_notification
-
-
-@router_user.get("/profile")
-def get_profile(request: Request):
-
-    logger.info("Is not implemented service: 'get_profile'")
-    raise ResourceUnderConstructionError()

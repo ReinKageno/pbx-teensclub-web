@@ -1,5 +1,5 @@
 from fastapi import FastAPI, Request
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, RedirectResponse
 from starlette.templating import Jinja2Templates
 
 
@@ -30,7 +30,7 @@ class UnableToUpgradeAlembicError(AppError):
 class UnableToFetchIPAddressError(AppError):
     status_code = 502
     default_detail = "Unable to fetch an IP address."
-    default_msg = "Unable to fetch an IP address."
+    default_msg = "IP address is unreachable"
 
 
 # Resources
@@ -44,17 +44,19 @@ class ResourceNotFoundError(AppError):
 class ResourceAlreadyExistsError(AppError):
     status_code = 409
     default_detail = "The resource already exists."
+    default_msg = "Conflict"
 
 
 class ResourceUnderConstructionError(AppError):
     status_code = 501
-    default_detail = "Under construction or not implemented."
+    default_detail = "Page or feature under construction or not implemented."
     default_msg = "This page is under construction or not implemented"
+
 
 class UnprocessableEntityError(AppError):
     status_code = 422
     default_detail = "Unprocessable Entity."
-    default_msg = "Unable to process the request."
+    default_msg = "Unable to process the request"
 
 
 # Authentication and authorization
@@ -62,16 +64,19 @@ class UnprocessableEntityError(AppError):
 class InvalidCredentialsError(AppError):
     status_code = 401
     default_detail = "Invalid username or password."
+    default_msg = "Invalid credentials"
 
 
 class AuthenticationRequiredError(AppError):
     status_code = 401
-    default_detail = "Authentication is required."
+    default_detail = "User is not authenticated: Authentication is required."
+    default_msg = "Authentication is required"
 
 
 class PermissionDeniedError(AppError):
     status_code = 403
-    default_detail = "You do not have permission to perform this action."
+    default_detail = "User has no permission to perform this action."
+    default_msg = "You do not have permission to perform this action"
 
 
 # Business rules
@@ -79,6 +84,7 @@ class PermissionDeniedError(AppError):
 class BusinessRuleViolationError(AppError):
     status_code = 409
     default_detail = "The operation violates a business rule."
+    default_msg = "The operation violates a business rule"
 
 
 class InvalidStateTransitionError(BusinessRuleViolationError):
@@ -120,10 +126,12 @@ def register_exception_handlers(
 
 
     @app.exception_handler(ResourceUnderConstructionError)
-    async def app_error_501_handler(
+    async def resource_under_construct_handler(
         request: Request,
         exc: ResourceUnderConstructionError,
     ):
+        print("501 HTML Handler Triggered")
+
         return templates.TemplateResponse(
             request=request,
             name="handlers/basic_handler.html",
@@ -133,13 +141,10 @@ def register_exception_handlers(
 
 
     @app.exception_handler(ResourceNotFoundError)
-    async def app_error_404_handler(
-        request: Request,
+    async def resource_not_found_handler(
         exc: ResourceNotFoundError,
     ):
-        return templates.TemplateResponse(
-            request=request,
-            name="handlers/basic_handler.html",
-            context={"exc": exc},
-            status_code=exc.status_code
+        return RedirectResponse(
+            url="/404",
+            status_code=exc.status_code,
         )

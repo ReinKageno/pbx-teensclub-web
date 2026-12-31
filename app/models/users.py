@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import (
     DateTime,
     Enum,
-    Identity,
+    ForeignKey, Identity,
     String,
     UniqueConstraint,
     Uuid,
@@ -108,6 +108,37 @@ class UserSession(Base):
 
     max_expires_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
+    )
+
+
+class UserProfile(Base):
+    __tablename__ = "user_profiles"
+
+    user_uuid: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey(
+            'identity_users.user_uuid',
+            ondelete='CASCADE',
+            onupdate='CASCADE',
+        ),
+        primary_key=True,
+    )
+
+    avatar_key: Mapped[str | None] = mapped_column(
+        String(128),
+        nullable=True,
+    )
+
+    bio: Mapped[str | None] = mapped_column(
+        String(300),
+        nullable=True,
+    )
+
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
     )
 
 
